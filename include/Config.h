@@ -7,6 +7,8 @@
  *   (env may6kg, board V300, 10/11). Gói ở 112_Quanly/43_Update_CMS_26/00_NAP-MAY_BAN-MOI-NHAT.
  * v3.15.1 (10/11/2026, đã nạp máy M10): đọc hồ sơ đời cũ N.txt — màn Hồ sơ hiện thời gian rang ô .txt (trước chỉ
  *   đọc N.csv); nạp .txt xoá mốc hồ sơ trước, bù giây hụt tới giây xả, đọc dòng mốc P vào int (hết ghi đè ô kề).
+ * v3.15.2 (10/11/2026 chiều): máy M10 — cảm biến áp hút đấu ACI biến tần TRỐNG (env may6kg bật lại
+ *   MACHINE_VACUUM_FROM_DRUM=1; chủ máy chốt lại, sáng 10/11 lỡ đổi sang biến tần gió). Mã nguồn không đổi.
  * Cấu hình hiện tại (20/09/2026) — firmware v3.12.0: máy 30 kg tự động rang cacao,
  *   mã hồ sơ M03 (docs/config/config-30kg-cacao-M03.md). CÓ loader (đầu cân
  *   Bluetooth), CÓ vacuum (cảm biến áp đấu ACI biến tần GIÓ slave 5), CÓ biến tần
@@ -179,7 +181,7 @@
 // ---------------------------------------------------------------------------
 #ifndef MACHINE_VACUUM_FROM_DRUM
 #define MACHINE_VACUUM_FROM_DRUM          0  // cảm biến áp đấu ACI biến tần GIÓ (slave 5)
-#endif                                       // (=1 khi cảm biến áp đấu ACI biến tần TRỐNG, slave 4 — hiện chưa env nào dùng)
+#endif                                       // (=1 khi cảm biến áp đấu ACI biến tần TRỐNG, slave 4 — env 'may6kg' máy M10)
 
 // ---------------------------------------------------------------------------
 // Địa chỉ thanh ghi Modbus của biến tần drum.
