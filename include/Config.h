@@ -2,6 +2,11 @@
 
 /*
  * Cấu hình máy rang
+ * v3.15.0 (10/11/2026): dòng firmware đi với HMI v28 (màn Cấu hình máy $M62, chọn cấu hình lúc chạy).
+ *   Đã nạp: máy 30 kg cacao 010626 (env genericSTM32F103RC, 06/11) và máy 6 kg M10
+ *   (env may6kg, board V300, 10/11). Gói ở 112_Quanly/43_Update_CMS_26/00_NAP-MAY_BAN-MOI-NHAT.
+ * v3.15.1 (10/11/2026, đã nạp máy M10): đọc hồ sơ đời cũ N.txt — màn Hồ sơ hiện thời gian rang ô .txt (trước chỉ
+ *   đọc N.csv); nạp .txt xoá mốc hồ sơ trước, bù giây hụt tới giây xả, đọc dòng mốc P vào int (hết ghi đè ô kề).
  * Cấu hình hiện tại (20/09/2026) — firmware v3.12.0: máy 30 kg tự động rang cacao,
  *   mã hồ sơ M03 (docs/config/config-30kg-cacao-M03.md). CÓ loader (đầu cân
  *   Bluetooth), CÓ vacuum (cảm biến áp đấu ACI biến tần GIÓ slave 5), CÓ biến tần
@@ -42,10 +47,13 @@
 // ---------------------------------------------------------------------------
 // Phiên bản board phần cứng.
 // Chỉ được bật đúng 1 dòng V300, V350 hoặc V400.
+// Env nào cần board khác thì khai trong platformio.ini (vd -DV300=true, env 'may6kg') — khi đó bỏ qua V400 ở đây.
 // ---------------------------------------------------------------------------
+#if !defined(V300) && !defined(V350) && !defined(V400)
 // #define V300 true
 // #define V350 true
 #define V400 true
+#endif
 
 // ---------------------------------------------------------------------------
 // Phần cứng/ngoại vi có lắp trên máy.
@@ -60,7 +68,9 @@
 #ifndef MACHINE_HAS_SCALE_FEEDER
 #define MACHINE_HAS_SCALE_FEEDER          1  // CÓ đầu cân Bluetooth cho auto-loader (env 'may3kg': 0)
 #endif
+#ifndef MACHINE_HAS_IO_RELAY_MODULE
 #define MACHINE_HAS_IO_RELAY_MODULE       1  // M03 CÓ module relay ngoài Modbus (ID 7): CH1 Trống/Quạt, CH2 Khuấy
+#endif                                       // (env 'may6kg': 0 — máy 6 kg không lắp, quạt/tay đảo chạy relay trên board)
 #define MACHINE_HAS_BT_TEMP_CONTROLLER    1  // Đồng hồ nhiệt BT có nối RS485 Modbus
 #define MACHINE_HAS_ET_TEMP_CONTROLLER    1  // Đồng hồ nhiệt ET có nối RS485 Modbus
 #ifndef MACHINE_BATCH_KG
@@ -167,7 +177,9 @@
 // Dùng khi cảm biến áp suất nối vào ngõ analog ACI của biến tần drum thay vì quạt
 // gió. Cùng địa chỉ thanh ghi (AIR_INV_ACI_RAW_REGISTER) vì 2 biến tần cùng model.
 // ---------------------------------------------------------------------------
+#ifndef MACHINE_VACUUM_FROM_DRUM
 #define MACHINE_VACUUM_FROM_DRUM          0  // cảm biến áp đấu ACI biến tần GIÓ (slave 5)
+#endif                                       // (=1 khi cảm biến áp đấu ACI biến tần TRỐNG, slave 4 — hiện chưa env nào dùng)
 
 // ---------------------------------------------------------------------------
 // Địa chỉ thanh ghi Modbus của biến tần drum.

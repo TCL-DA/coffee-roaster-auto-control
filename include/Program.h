@@ -592,6 +592,7 @@ void sdRead(){
                 }
                 if(tempFile) {
                     SDLogSTEP = "REOK";
+                    bool txtCoSoOk = false;   // nhánh .txt: đọc được ≥ 1 dòng số liệu (xem TXT parser)
 
                     if(isCsv) {
                         // ── CSV parser (Artisan format) ──────────────────────────
@@ -788,6 +789,17 @@ void sdRead(){
                         uint8_t txtPropLen = 0;
                         sDataStr = false;
                         sStr = false;
+                        // 10/11/2026: xoá mốc của hồ sơ nạp TRƯỚC. Trước đây chỉ dòng P mới gán các mốc -> tệp .txt
+                        // không có dòng P (vd 16.TXT máy M10 là nhật ký JSON) vẫn "nạp OK" bằng mốc + mảng của hồ sơ trước.
+                        CHARGE_PRO_R = 0;
+                        TP_PRO_R = 0; TP_PRO_M_R = 0; TP_PRO_S_R = 0;
+                        DE_PRO_R = 0; DE_PRO_M_R = 0; DE_PRO_S_R = 0;
+                        FCS_PRO_R = 0; FCS_PRO_M_R = 0; FCS_PRO_S_R = 0;
+                        DEV_PRO_R = 0; DEV_PRO_M_R = 0; DEV_PRO_S_R = 0;
+                        DROP_PRO_R = 0; DROP_PRO_M_R = 0; DROP_PRO_S_R = 0;
+                        sdProfileEndTi = 0;
+                        uint16_t txtLastTi = 0;   // giây cuối có số liệu
+                        bool txtCoSo = false;     // đọc được ít nhất 1 dòng R hợp lệ
                         while (tempFile.available()){
                             char inChar  = (char)tempFile.read();
 
@@ -829,6 +841,8 @@ void sdRead(){
                                             sdDrum[sdTempTi]           = sdTempDrum;
                                             sdVacuumSetFlag[sdTempTi]  = sdTempVacFlag;
                                             sdVacuumSetpoint[sdTempTi] = sdTempVacSP;
+                                            if (!txtCoSo || sdTempTi > txtLastTi) txtLastTi = sdTempTi;
+                                            txtCoSo = true;
                                         }
                                     }
                                     SDLogSTEP = "DATA";
@@ -853,10 +867,19 @@ void sdRead(){
                                 txtPropBuf[txtPropLen] = '\0';
                                 if(txtPropBuf[0] == 'P'){
                                     if(txtPropLen>8){
+                                        // 10/11/2026: đọc vào int RIÊNG rồi mới gán. dAddress[] là uint16_t (2 byte) mà
+                                        // %d ghi int 4 byte -> trước đây mỗi lần ghi đè sang ô kế bên, lần cuối (DROP_S)
+                                        // đè ra ngoài khối 16 ô mốc. Thiếu trường nào thì giữ 0 (đã xoá ở đầu nhánh).
+                                        int pv[11] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
                                         sscanf(txtPropBuf,"P%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%dE",
-                                        &CHARGE_PRO_R, &TP_PRO_R, &TP_PRO_S_R, &DE_PRO_R, &DE_PRO_S_R,
-                                        &FCS_PRO_R, &FCS_PRO_S_R, &DEV_PRO_R, &DEV_PRO_S_R,
-                                        &DROP_PRO_R, &DROP_PRO_S_R);
+                                        &pv[0], &pv[1], &pv[2], &pv[3], &pv[4], &pv[5], &pv[6], &pv[7], &pv[8], &pv[9], &pv[10]);
+                                        for (uint8_t k = 0; k < 11; k++) if (pv[k] < 0) pv[k] = 0;   // ô uint16_t: số âm thành rác
+                                        CHARGE_PRO_R = (uint16_t)pv[0];
+                                        TP_PRO_R     = (uint16_t)pv[1];  TP_PRO_S_R   = (uint16_t)pv[2];
+                                        DE_PRO_R     = (uint16_t)pv[3];  DE_PRO_S_R   = (uint16_t)pv[4];
+                                        FCS_PRO_R    = (uint16_t)pv[5];  FCS_PRO_S_R  = (uint16_t)pv[6];
+                                        DEV_PRO_R    = (uint16_t)pv[7];  DEV_PRO_S_R  = (uint16_t)pv[8];
+                                        DROP_PRO_R   = (uint16_t)pv[9];  DROP_PRO_S_R = (uint16_t)pv[10];
                                         // Chốt điểm cuối hồ sơ TRƯỚC khi tách M/S — lúc này
                                         // DROP_PRO_S_R còn là TỔNG GIÂY, sau dòng dưới thì không.
                                         sdProfileEndTi = (DROP_PRO_S_R > 0 && DROP_PRO_S_R < PROFILE_MAX_SECONDS)
@@ -872,10 +895,27 @@ void sdRead(){
                                 txtPropLen = 0;
                             }
                         }
+                        // 10/11/2026 (4.TXT máy M10: số liệu tới giây 845, dòng P ghi xả ở giây 846): giây trống từ giây
+                        // cuối có số tới giây xả -> GIỮ số của giây cuối. Mảng không được xoá giữa hai lần nạp, bỏ trống
+                        // là còn số của hồ sơ nạp trước. BT đúng giây xả = nhiệt xả ở dòng P.
+                        if (txtCoSo && sdProfileEndTi > txtLastTi && sdProfileEndTi < PROFILE_MAX_SECONDS) {
+                            for (uint16_t t = txtLastTi + 1; t <= sdProfileEndTi; t++) {
+                                sdBT[t]             = sdBT[txtLastTi];
+                                sdET[t]             = sdET[txtLastTi];
+                                sdAirflow[t]        = sdAirflow[txtLastTi];
+                                sdGas[t]            = sdGas[txtLastTi];
+                                sdDrum[t]           = sdDrum[txtLastTi];
+                                sdVacuumSetFlag[t]  = sdVacuumSetFlag[txtLastTi];
+                                sdVacuumSetpoint[t] = sdVacuumSetpoint[txtLastTi];
+                            }
+                            if (DROP_PRO_R > 0) sdBT[sdProfileEndTi] = (uint16_t)DROP_PRO_R;
+                        }
+                        txtCoSoOk = txtCoSo;
                     }
 
                     if(!isCsv) {
                         sdProfileLoadOK =
+                            txtCoSoOk &&
                             (CHARGE_PRO_R > 0) &&
                             (DROP_PRO_R > 0) &&
                             ((DROP_PRO_M_R > 0) || (DROP_PRO_S_R > 0));
@@ -1257,6 +1297,29 @@ static void profileDatePush(uint16_t base, const uint16_t v[PROFILE_REGS_PER_SLO
     if (++pdNo >= PROFILE_DATE_SLOTS_PER_TX) profileDateFlush();
 }
 
+// 10/11/2026 (máy 6 kg M10: thẻ SD còn hồ sơ đời cũ N.txt -> màn Hồ sơ hiện TRỐNG dù nạp được):
+// hồ sơ .txt cũ có dòng mốc "P<CHARGE>,<TP>,<TPs>,<DE>,<DEs>,<FCs>,<FCss>,<DEV>,<DEVs>,<DROP>,<DROPs>E" ở CUỐI tệp.
+// Chỉ đọc TXT_TAIL_BYTES byte cuối (tệp ~20–50 KB) -> 30 ô vẫn nhanh lúc bật máy / bấm "Làm mới".
+// Hợp lệ theo ĐÚNG điều kiện nạp .txt (sdProfileLoadOK): nhiệt nạp > 0, nhiệt xả > 0, giây xả > 0.
+#define TXT_TAIL_BYTES  160
+static bool txtProfileRoastSec(File &f, uint16_t &roastSec) {
+    char buf[TXT_TAIL_BYTES + 1];
+    const uint32_t sz = f.size();
+    const uint32_t tu = (sz > TXT_TAIL_BYTES) ? sz - TXT_TAIL_BYTES : 0;
+    if (!f.seek(tu)) return false;
+    const int n = f.read(buf, (uint16_t)(sz - tu));
+    if (n <= 0) return false;
+    buf[n] = '\0';
+    const char *p = strrchr(buf, 'P');      // dòng R chỉ có số, dấu phẩy, 'R', 'E' -> 'P' cuối cùng là dòng mốc
+    if (!p) return false;
+    int v[11];
+    if (sscanf(p, "P%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%dE", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6],
+               &v[7], &v[8], &v[9], &v[10]) != 11) return false;
+    if (v[0] <= 0 || v[9] <= 0 || v[10] <= 0 || v[10] >= PROFILE_MAX_SECONDS) return false;
+    roastSec = (uint16_t)v[10];
+    return true;
+}
+
 void loadAllProfileDates() {
     pdNo = 0;
     for (int slot = 1; slot <= MAX_PROFILE_SLOTS; slot++) {
@@ -1267,8 +1330,16 @@ void loadAllProfileDates() {
 
         File f = SD.open(fname);
         if (!f) {
-            const uint16_t khong[PROFILE_REGS_PER_SLOT] = {0, 0, 0, 0, 0, 0, 0};
-            profileDatePush(base, khong);
+            // Không có N.csv -> thử hồ sơ đời cũ N.txt (nhánh nạp sdReadProfile() cũng thử .csv rồi tới .txt).
+            // Tệp cũ không lưu ngày giờ -> ngày / giờ nạp = 0, chỉ có thời gian rang.
+            sprintf(fname, "%d.txt", slot);
+            File t = SD.open(fname);
+            uint16_t rs = 0;
+            const bool coTxt = t && txtProfileRoastSec(t, rs);
+            if (t) t.close();
+            const uint16_t v[PROFILE_REGS_PER_SLOT] = {0, 0, 0, 0, 0,
+                                                       (uint16_t)(coTxt ? rs / 60 : 0), (uint16_t)(coTxt ? rs % 60 : 0)};
+            profileDatePush(base, v);
             continue;
         }
 
