@@ -383,6 +383,8 @@ uint32_t loaderDbgPrintMs = 0;  //Timestamp to print loader debug once/1s
 #define GENENAL_W           21
 #define SCRNUM_W            22
 #define SW_M_AUTO_W         23  //40023 - Switch manual/auto mode
+#define LAMP_BTN_W          24  //40024 - Đèn rang 220 VAC bật/tắt (relay ngoài CH6) — 24/11/2026, bản vẽ OTL_30_KhongVR_1Tu
+#define HOPPER_VALVE_BTN_W  25  //40025 - Van phễu nạp liệu cân 120 kg mở/đóng (relay ngoài CH3) — 24/11/2026
 
 #define AUTO_FS_BTN_W       31      //40031 - Auto fill silo
 #define AUTO_PID_AIR_TU_W   32      //40032 - Auto PID Air Tuning
@@ -492,6 +494,8 @@ uint32_t loaderDbgPrintMs = 0;  //Timestamp to print loader debug once/1s
 #define START_GAS_BTN_R         dAddress[START_GAS_BTN_W]   //40002 - Enable/disable Gas
 #define DRUM_FAN_BTN_R          dAddress[DRUM_FAN_BTN_W]    //40003 - Enable/disable drum/fan
 #define MIXER_BTN_R             dAddress[MIXER_BTN_W]       //40004 - Enable/disable mixer
+#define LAMP_BTN_R              dAddress[LAMP_BTN_W]        //40024 - Đèn rang bật/tắt
+#define HOPPER_VALVE_BTN_R      dAddress[HOPPER_VALVE_BTN_W] //40025 - Van phễu cân 120 kg
 #define COOLING_BTN_R           dAddress[COOLING_BTN_W]     //40005 - Enable/disable cooling
 #define FEEDER_BTN_R            dAddress[FEEDER_BTN_W]      //40006 - Enable/disable feeder
 #define CHARGE_BTN_R            dAddress[CHARGE_BTN_W]      //40007 - charge cylinder
@@ -589,6 +593,8 @@ uint32_t loaderDbgPrintMs = 0;  //Timestamp to print loader debug once/1s
 #define START_GAS_BTN_R_CP      dAddress_CP[START_GAS_BTN_W]
 #define DRUM_FAN_BTN_R_CP       dAddress_CP[DRUM_FAN_BTN_W]
 #define MIXER_BTN_R_CP          dAddress_CP[MIXER_BTN_W]
+#define LAMP_BTN_R_CP           dAddress_CP[LAMP_BTN_W]
+#define HOPPER_VALVE_BTN_R_CP   dAddress_CP[HOPPER_VALVE_BTN_W]
 #define COOLING_BTN_R_CP        dAddress_CP[COOLING_BTN_W]
 #define FEEDER_BTN_R_CP         dAddress_CP[FEEDER_BTN_W]
 #define CHARGE_BTN_R_CP         dAddress_CP[CHARGE_BTN_W]
@@ -976,6 +982,9 @@ static inline uint16_t loopDoorStuckSec(){ return loopDoorStuck_R > 0 ? loopDoor
 #define CH6_IO_RL_W   5 //Activate relay 6, modbus relay module
 #define CH7_IO_RL_W   6 //Activate relay 7, modbus relay module
 #define CH8_IO_RL_W   7 //Activate relay 8, modbus relay module
+// Gán kênh theo bản vẽ OTL_30_KhongVR_1Tu (24/11/2026): CH3 = van phễu cân 120 kg (24 VDC), CH6 = đèn rang (230 VAC)
+#define HOPPER_VALVE_IO_RL_W  CH3_IO_RL_W
+#define LAMP_IO_RL_W          CH6_IO_RL_W
 //END
 
 //HMI ScreenNumber

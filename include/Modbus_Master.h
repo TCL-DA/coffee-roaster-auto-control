@@ -597,6 +597,28 @@ static void hmiApplyButtons(){
         if (optRelayExt()) { nodeIORelay.writeSingleCoil(CH2_IO_RL_W, MIXER_BTN_R); delay(10); } // Relay ngoài 2: mixer — chờ 10ms nhả bus (07/10/2026)
     }
 
+    // Đèn rang 230 VAC (W40024 → relay ngoài CH6) — 24/11/2026: chỉ bật/tắt tay từ HMI.
+    // Máy không có module relay ngoài: giữ biến, không ghi coil.
+    if(LAMP_BTN_R != LAMP_BTN_R_CP){
+        LAMP_BTN_R = LAMP_BTN_R_CP;
+        if (optRelayExt()) { nodeIORelay.writeSingleCoil(LAMP_IO_RL_W, LAMP_BTN_R ? 1 : 0); delay(10); }
+    }
+    // Van phễu cân 120 kg (relay ngoài CH3) — 24/11/2026, chủ máy chốt: TỰ MỞ khi nạp liệu, ĐÓNG khi cân đủ.
+    // Van mở = đang hút nạp (FEEDER_BTN_R = 1) HOẶC thợ bấm tay W40025. Mọi đường tắt hút (cắt theo cân,
+    // dọn feeder, hết giờ, mất dữ liệu cân) đều tắt FEEDER_BTN_R → van tự đóng theo, không phải chèn từng chỗ.
+    if(HOPPER_VALVE_BTN_R != HOPPER_VALVE_BTN_R_CP){
+        HOPPER_VALVE_BTN_R = HOPPER_VALVE_BTN_R_CP;
+    }
+    {
+        static uint8_t hopperOutLast = 0xFF;   // 0xFF = chưa ghi lần nào → lần đầu luôn ghi để đồng bộ rơ-le
+        uint8_t hopperOut = (HOPPER_VALVE_BTN_R || FEEDER_BTN_R == 1) ? 1 : 0;
+        if (optRelayExt() && hopperOut != hopperOutLast) {
+            nodeIORelay.writeSingleCoil(HOPPER_VALVE_IO_RL_W, hopperOut);
+            delay(10);
+            hopperOutLast = hopperOut;
+        }
+    }
+
     //Cooling button
     if(COOLING_BTN_R != COOLING_BTN_R_CP){//Kiểm tra thay đổi của biến HMI
         COOLING_BTN_R = COOLING_BTN_R_CP;
