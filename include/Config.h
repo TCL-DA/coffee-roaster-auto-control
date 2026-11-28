@@ -9,6 +9,11 @@
  *   đọc N.csv); nạp .txt xoá mốc hồ sơ trước, bù giây hụt tới giây xả, đọc dòng mốc P vào int (hết ghi đè ô kề).
  * v3.15.2 (10/11/2026 chiều): máy M10 — cảm biến áp hút đấu ACI biến tần TRỐNG (env may6kg bật lại
  *   MACHINE_VACUUM_FROM_DRUM=1; chủ máy chốt lại, sáng 10/11 lỡ đổi sang biến tần gió). Mã nguồn không đổi.
+ * v3.15.3 (28/11/2026): đèn rang W40024 + van phễu cân W40025 (relay ngoài, 24/11) chọn kênh lúc dựng —
+ *   MACHINE_LAMP_IO_CH (mặc định 6) · MACHINE_HAS_HOPPER_VALVE (mặc định 1). Env may15kg (máy M11 15 kg, V400,
+ *   premix, relay ngoài CH1 trống/quạt + CH2 khuấy + CH8 đèn, không van phễu).
+ *   Bấm DỪNG lúc đang rang AUTO / rang lưu hồ sơ: KHÔNG tắt gas nữa (chủ máy 28/11) — autoOff_R chỉ còn tác dụng
+ *   lúc DROP. Áp cho MỌI máy dựng từ v3.15.3.
  * Cấu hình hiện tại (20/09/2026) — firmware v3.12.0: máy 30 kg tự động rang cacao,
  *   mã hồ sơ M03 (docs/config/config-30kg-cacao-M03.md). CÓ loader (đầu cân
  *   Bluetooth), CÓ vacuum (cảm biến áp đấu ACI biến tần GIÓ slave 5), CÓ biến tần
@@ -73,6 +78,17 @@
 #ifndef MACHINE_HAS_IO_RELAY_MODULE
 #define MACHINE_HAS_IO_RELAY_MODULE       1  // M03 CÓ module relay ngoài Modbus (ID 7): CH1 Trống/Quạt, CH2 Khuấy
 #endif                                       // (env 'may6kg': 0 — máy 6 kg không lắp, quạt/tay đảo chạy relay trên board)
+// Relay ngoài ID 7 (chỉ khi $M62 bit 5): CH1 trống/quạt, CH2 khuấy cố định; đèn rang (nút W40024) và van phễu cân
+// (W40025, tự mở khi hút liệu) chọn lúc dựng — 28/11/2026. Mặc định = bản vẽ OTL_30_KhongVR_1Tu (đèn CH6, van CH3).
+#ifndef MACHINE_LAMP_IO_CH
+#define MACHINE_LAMP_IO_CH                6  // kênh relay ngoài của đèn rang 230 VAC (1..8) — env 'may15kg': 8
+#endif
+#ifndef MACHINE_HAS_HOPPER_VALVE
+#define MACHINE_HAS_HOPPER_VALVE          1  // 1 = van phễu cân ở CH3 tự mở khi hút liệu — env 'may15kg': 0 (không lắp, CH3 trống)
+#endif
+#if MACHINE_LAMP_IO_CH < 3 || MACHINE_LAMP_IO_CH > 8 || (MACHINE_HAS_HOPPER_VALVE && MACHINE_LAMP_IO_CH == 3)
+#error "MACHINE_LAMP_IO_CH: 3..8, khong trung CH1 trong/quat, CH2 khuay, CH3 van pheu (khi co van pheu)"
+#endif
 #define MACHINE_HAS_BT_TEMP_CONTROLLER    1  // Đồng hồ nhiệt BT có nối RS485 Modbus
 #define MACHINE_HAS_ET_TEMP_CONTROLLER    1  // Đồng hồ nhiệt ET có nối RS485 Modbus
 #ifndef MACHINE_BATCH_KG

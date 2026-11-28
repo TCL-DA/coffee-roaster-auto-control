@@ -62,7 +62,11 @@ Cần chốt: báo thôi, hay báo rồi tự xả sau thêm N giây?
 
 ---
 
-## R5 · Huỷ Start giữa mẻ không tắt gas 🟢 ĐÃ CODE 2026-07-30 (theo autoOff_R)
+## R5 · Huỷ Start giữa mẻ không tắt gas ⚪ CHỦ MÁY CHỐT GIỮ GAS 2026-11-28 (bỏ bản 30/07)
+
+> **28/11/2026 — quyết định cuối:** bấm Dừng lúc rang AUTO / rang lưu hồ sơ **không tắt gas**, giữ mức gas để thợ rang
+> tiếp tay. `autoOff_R` không gắn với nút Dừng nữa (chỉ còn ở DROP). Bản 30/07 (tắt gas khi `autoOff_R == 1`) đã gỡ ở v3.15.3.
+> Phần dưới là phân tích gốc, giữ để tra.
 
 **Hiện tại**: khối `START_BTN_R == 0` (dòng 1842) trả `naviSource*` về biến trở, dừng đếm giờ, mở khoá HMI — nhưng **không** tắt gas và **không** bật cooling. Có hạt đang trong lồng.
 

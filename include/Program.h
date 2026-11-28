@@ -2579,15 +2579,17 @@ void programScan(){
             timeRoastEn = 0;    //Time roast off
             timeAbsoluteEn = 0; //Dừng đếm wall time
 
-            /* ⚠ R5 (2026-07-30): huỷ giữa mẻ mà vẫn để lửa cháy là có hạt trong lồng
-               tiếp tục ăn nhiệt. Áp ĐÚNG luật đã có ở lúc DROP: chỉ tắt gas khi chủ máy
-               bật autoOff_R. Ai để autoOff_R = 0 là cố ý muốn giữ nhiệt lồng để can
-               thiệp tay — không giành quyền đó của thợ. */
-            if(autoOff_R == 1){
-                nodeHMI.writeSingleRegister(START_GAS_BTN_W-1, 0);
-                gasPercent = 0;
-                if(enDebug) SerialComputer.println("Roast cancelled: gas off (autoOff)");
-            }
+            /* BẤM DỪNG GIỮA MẺ (rang AUTO hoặc rang lưu hồ sơ) — v3.15.3, chủ máy chốt 28/11/2026:
+               "khi bấm dừng, đối với gas, ko tắt gas nhé, vẫn giữ gas để người dùng rang tiếp".
+               • GAS: KHÔNG tắt, giữ đúng mức đang chạy (lúc AUTO firmware đã ghi gasPercent vào ô chỉnh tay
+                 burnerValue_W mỗi nhịp — Program.h ~1261 — nên khi trả về chỉnh tay mức gas không nhảy).
+               • autoOff_R ("tự tắt gas") KHÔNG còn gắn với nút Dừng — chỉ còn tác dụng lúc DROP (~2532) như cũ.
+                 Bản R5 30/07/2026 từng tắt gas ở đây khi autoOff_R = 1 — đã gỡ.
+               • Không xả hạt, không đụng trống/quạt, khuấy, quạt khay nguội, cửa xả — thợ tự xử lý tiếp.
+               • An toàn vẫn còn: pclSafety() (PC_Link.h ~158) chạy MỌI vòng, không phụ thuộc mẻ — gas mở mà
+                 mất lửa / không có lửa quá PCL_FLAME_TMO_S (75 s) thì board tự đóng gas, báo mã 414.
+               Spec: skill quy-trinh-dieu-khien-may-rang, references/quy-trinh-chinh.md mục 6 + rui-ro-va-de-xuat.md R5. */
+            if(enDebug) SerialComputer.println("Roast stopped: gas kept on");
             //Các bước rang về 0
             progStep = 0;       //Program step off
             sdRecCancelEn = 1;  //Huỷ trước khi nạp hạt: bỏ tệp tạm, hồ sơ cũ còn nguyên

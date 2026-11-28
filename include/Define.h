@@ -982,9 +982,10 @@ static inline uint16_t loopDoorStuckSec(){ return loopDoorStuck_R > 0 ? loopDoor
 #define CH6_IO_RL_W   5 //Activate relay 6, modbus relay module
 #define CH7_IO_RL_W   6 //Activate relay 7, modbus relay module
 #define CH8_IO_RL_W   7 //Activate relay 8, modbus relay module
-// Gán kênh theo bản vẽ OTL_30_KhongVR_1Tu (24/11/2026): CH3 = van phễu cân 120 kg (24 VDC), CH6 = đèn rang (230 VAC)
+// Gán kênh theo bản vẽ OTL_30_KhongVR_1Tu (24/11/2026): CH3 = van phễu cân 120 kg (24 VDC), CH6 = đèn rang (230 VAC).
+// 28/11/2026: kênh đèn + có van phễu chọn lúc dựng (Config.h MACHINE_LAMP_IO_CH / MACHINE_HAS_HOPPER_VALVE) — máy M11 15 kg: đèn CH8.
 #define HOPPER_VALVE_IO_RL_W  CH3_IO_RL_W
-#define LAMP_IO_RL_W          CH6_IO_RL_W
+#define LAMP_IO_RL_W          (MACHINE_LAMP_IO_CH - 1)
 //END
 
 //HMI ScreenNumber

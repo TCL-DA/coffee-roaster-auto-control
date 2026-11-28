@@ -236,6 +236,7 @@ Nằm **ngoài switch**, chạy khi **`progStep ≥ STP_CHARGE`** (hạ cổng t
 Chạy khi `progStep ≥ 1` (dòng 1839–1874), ngoài switch.
 
 - **Tắt Start giữa mẻ** (`START_BTN_R == 0`) → trả toàn bộ về không: `timeRoastEn = 0`, `timeAbsoluteEn = 0`, `progStep = 0`, `aLoaderStep = STP_NONE_LOADER`, `naviSource*` về `SOURCE_AI_VR`, khôi phục `vacuumSetFlag_R`, `SAMPLE_COIL_W = 0`, mở khoá HMI, nhãn `"NONE"`.
+  **Gas KHÔNG tắt** — giữ đúng mức đang chạy để thợ rang tiếp tay (chủ máy chốt 28/11/2026, v3.15.3; áp cho cả rang AUTO lẫn rang lưu hồ sơ). `autoOff_R` không còn gắn với nút Dừng, chỉ còn tác dụng lúc DROP. Không xả hạt, không đụng trống/quạt, khuấy, quạt khay, cửa xả.
   Lưu ý: khối này **không** tắt gas và **không** bật cooling — chủ ý để thợ tự quyết khi dừng khẩn.
 - **Tự bật afterburner**: `afterburnerSet_R_CV > 0` && `timeRoast > 60` && `STP_TP ≤ progStep < STP_LOOP_1` && `BT ≥ afterburnerSet_R_CV` && `abStep == 0` → `abStep = STP_ON_AB`. Chặn `timeRoast > 60` để không bật ngay lúc vừa nạp.
 
@@ -249,6 +250,7 @@ Chi tiết 3 máy phụ và toàn bộ timer: [quy-trinh-phu.md](quy-trinh-phu.m
 |------|--------|-------|
 | 2026-07-30 | Lập spec đầu tiên từ code hiện có (`Program.h` 1388→2374) | Tách quy trình ra khỏi code để sửa an toàn |
 | 2026-07-30 | **Code R1–R6** rồi build (RAM 81,4 %) và **nạp STM32**: trần chờ lửa 60 s, cứu TP + hạ cổng DROP xuống `STP_CHARGE`, cảnh báo DEV, trần LOOP_2 60 s, huỷ Start tắt gas theo `autoOff_R`, gộp escape. **Chưa chạy nghiệm thu trên mẻ thật.** | Sáu chỗ kẹt rà ra từ spec, chủ máy chốt "sửa hết rồi build" |
+| 2026-11-28 | **Bỏ R5**: bấm Dừng giữa mẻ (AUTO / lưu hồ sơ) KHÔNG tắt gas nữa, bỏ hẳn liên kết với `autoOff_R` (vẫn tắt gas lúc DROP như cũ). Firmware v3.15.3. | Chủ máy: "khi bấm dừng, đối với gas, ko tắt gas nhé, vẫn giữ gas để người dùng rang tiếp" |
 | 2026-07-30 | Đồng bộ spec theo code đã vá (bước 1, 3, 4, 6, 9, 14, khối DROP) | Spec đang tả bản trước khi vá — code là sự thật |
 | 2026-09-10 | **Chống TP giả + DE dồn theo** ở `STP_TP`/`STP_YELLOW`: bám đáy từ giây CHARGE (`TIME_TP_DIP`), thêm `tpDipReal` (đáy phải thấp hơn nhiệt nạp ≥ `TP_MIN_DROP_CV` 20 °C) và `tpDipSeen` chặn nhánh cứu, thêm hạn cứng `TP_HARD_TMO` 240 s chống kẹt, thêm `DE_MIN_GAP` 5 s giữa TP và DE | Chạy thử với hồ sơ nạp 205 °C: giây 21 máy chốt TP giả bằng nhiệt nạp rồi chốt DE luôn. Nhánh cứu 30/07 không phân biệt được "chưa tụt tới" với "đã tụt xong" |
 | 2026-07-30 | Thêm [quyet-dinh-cho-code.md](quyet-dinh-cho-code.md): loại hạt `$M17`, dải nhiệt nạp theo loại hạt, kẹp về biên gần nhất, charge tay có nút riêng đi đủ `1→3→4`, chuỗi mồi 2 lần bếp NP, premix `BURNER LOCK`, cờ lỗi + Xoá lỗi `$M18`, cho charge sớm | Phiên thảo luận với chủ máy — **ý định, chưa code dòng nào** |
