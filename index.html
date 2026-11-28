@@ -26,7 +26,7 @@
   <div class="hop">
     <h1>Tiến độ công trình</h1>
     <p>Trang nội bộ — nhập mật khẩu để xem.</p>
-    <form id="form" autocomplete="off">
+    <form id="form" autocomplete="off" onsubmit="return false">
       <input id="mk" type="password" placeholder="Mật khẩu" autocomplete="new-password" spellcheck="false" aria-label="Mật khẩu">
       <button id="nut" type="submit">Mở</button>
     </form>
@@ -40,14 +40,17 @@
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const diTrang = () => location.replace('trang.html' + location.hash);
   if (!('serviceWorker' in navigator)) { bao('Trình duyệt này không mở được trang (thiếu Service Worker). Dùng Chrome hoặc Edge bản mới.'); return; }
-  const dk = await navigator.serviceWorker.register('sw.js', { scope: './' });
-  const sw = (await navigator.serviceWorker.ready).active;
-  const hoi = (m, cho) => new Promise((res) => {
-    const nghe = (e) => { if (e.data && e.data.loai === cho) { navigator.serviceWorker.removeEventListener('message', nghe); res(e.data); } };
-    navigator.serviceWorker.addEventListener('message', nghe);
-    sw.postMessage(m);
-  });
-  if ((await hoi({ loai: 'hoi' }, 'tra-loi')).coKhoa) { diTrang(); return; }
+  // Đăng ký SW chạy song song; nút Mở gắn ngay (trước đây gắn sau khi SW sẵn sàng -> bấm sớm là form gửi kiểu thường, tải lại trang)
+  const sanSang = navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => navigator.serviceWorker.ready).then((r) => r.active);
+  const hoi = async (m, cho) => {
+    const sw = await sanSang;
+    return new Promise((res) => {
+      const nghe = (e) => { if (e.data && e.data.loai === cho) { navigator.serviceWorker.removeEventListener('message', nghe); res(e.data); } };
+      navigator.serviceWorker.addEventListener('message', nghe);
+      sw.postMessage(m);
+    });
+  };
+  hoi({ loai: 'hoi' }, 'tra-loi').then((d) => { if (d.coKhoa) diTrang(); });
 
   // Argon2id ~1 s, 64 MB — chạy trong Worker để trang không khựng
   function danKhoa(mk, g) {
