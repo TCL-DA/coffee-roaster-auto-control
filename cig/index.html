@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mặt bằng CIG</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0d0c'/%3E%3C/svg%3E">
+<style>
+  :root { --nen: #f6f8f7; --chu: #0b0d0c; --mo: #6b716e; --vien: #0b0d0c; --loi: #b45309; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--nen); color: var(--chu); font: 400 16px/1.5 Inter, system-ui, "Segoe UI", sans-serif; }
+  main { min-height: 100%; display: grid; place-items: center; padding: 16px; }
+  .hop { width: 100%; max-width: 360px; }
+  h1 { font-weight: 300; font-size: 28px; letter-spacing: -.02em; margin: 0 0 6px; }
+  p { margin: 0 0 20px; color: var(--mo); font-size: 14px; }
+  form { display: flex; gap: 0; }
+  input { flex: 1; min-width: 0; font: inherit; padding: 12px 14px; border: 1px solid var(--vien); border-right: 0; border-radius: 0; background: #fff; color: var(--chu); }
+  button { font: 500 15px Inter, system-ui, sans-serif; padding: 12px 18px; border: 1px solid var(--vien); border-radius: 0; background: var(--chu); color: var(--nen); cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .bao { min-height: 22px; margin-top: 12px; font-size: 14px; color: var(--loi); }
+</style>
+</head>
+<body>
+<main>
+  <div class="hop">
+    <h1>Mặt bằng CIG</h1>
+    <p>Trang nội bộ — nhập mật khẩu để xem.</p>
+    <form id="form" autocomplete="off" onsubmit="return false">
+      <input id="mk" type="password" placeholder="Mật khẩu" autocomplete="new-password" spellcheck="false" aria-label="Mật khẩu">
+      <button id="nut" type="submit">Mở</button>
+    </form>
+    <div class="bao" id="bao" role="status" aria-live="polite"></div>
+  </div>
+</main>
+<script>
+(async function () {
+  const $ = (s) => document.querySelector(s);
+  const bao = (s) => { $('#bao').textContent = s; };
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const diTrang = () => location.replace('trang.html' + location.hash);
+  if (!('serviceWorker' in navigator)) { bao('Trình duyệt này không mở được trang (thiếu Service Worker). Dùng Chrome hoặc Edge bản mới.'); return; }
+  // Đăng ký SW chạy song song; nút Mở gắn ngay (trước đây gắn sau khi SW sẵn sàng -> bấm sớm là form gửi kiểu thường, tải lại trang)
+  const sanSang = navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => navigator.serviceWorker.ready).then((r) => r.active);
+  const hoi = async (m, cho) => {
+    const sw = await sanSang;
+    return new Promise((res) => {
+      const nghe = (e) => { if (e.data && e.data.loai === cho) { navigator.serviceWorker.removeEventListener('message', nghe); res(e.data); } };
+      navigator.serviceWorker.addEventListener('message', nghe);
+      sw.postMessage(m);
+    });
+  };
+  hoi({ loai: 'hoi' }, 'tra-loi').then((d) => { if (d.coKhoa) diTrang(); });
+
+  // Argon2id ~1 s, 64 MB — chạy trong Worker để trang không khựng
+  function danKhoa(mk, g) {
+    const ma = `self.onmessage=async(e)=>{const d=e.data;try{importScripts(d.lib);const raw=await self.hashwasm.argon2id({password:d.mk,
+      salt:new Uint8Array(d.salt),parallelism:d.p,iterations:d.t,memorySize:d.m,hashLength:32,outputType:'binary'});
+      self.postMessage({ok:true,raw},[raw.buffer]);}catch(err){self.postMessage({ok:false,loi:String(err)});}};`;
+    const url = URL.createObjectURL(new Blob([ma], { type: 'text/javascript' }));
+    const w = new Worker(url);
+    return new Promise((res, rej) => {
+      w.onmessage = (e) => { w.terminate(); URL.revokeObjectURL(url); e.data.ok ? res(e.data.raw) : rej(new Error(e.data.loi)); };
+      w.postMessage({ lib: new URL('lib/argon2.umd.min.js', location.href).href, mk, salt: [...unb64(g.salt)], m: g.m, t: g.t, p: g.p });
+    });
+  }
+
+  $('#form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const mk = $('#mk').value;
+    if (mk.length < 6) { bao('Mật khẩu có ít nhất 6 ký tự.'); return; }
+    $('#nut').disabled = true; bao('');
+    try {
+      const g = await (await fetch('khoa.json', { cache: 'no-cache' })).json();
+      const raw = new Uint8Array(await danKhoa(mk, g));
+      const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      const kiem = unb64(g.kiem);
+      try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: kiem.slice(0, 12) }, k, kiem.slice(12)); }
+      catch { bao('Sai mật khẩu.'); $('#mk').select(); return; }
+      await hoi({ loai: 'khoa', raw }, 'san-sang');
+      $('#mk').value = '';
+      diTrang();
+    } catch (err) {
+      bao('Không mở được: ' + err.message);
+    } finally {
+      $('#nut').disabled = false;
+    }
+  });
+  $('#mk').focus();
+})();
+</script>
+</body>
+</html>
