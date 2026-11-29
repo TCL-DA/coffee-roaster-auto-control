@@ -336,7 +336,16 @@ void analogOut() {
 void analogIn() {
 
     // ── Điều khiển lưu lượng không khí ──────────────────────────
-    if (naviSourceAIR == SOURCE_AI_AUTO) {
+    // Dò PID gió (factory tune, nút W40032) đang chạy → _ftTick() ĐỘC QUYỀN lái gió.
+    // 29/11/2026 QC (v3.15.4): thiếu khối này thì lúc CHƯA bật giữ áp hút ($M47 = 0) mỗi vòng gió bị gán lại
+    // bằng số chỉnh tay HMI → bộ dò "quét" mà gió đứng yên, bảng pid_ff.txt chỉ học được 1 điểm (đo trên board ảo:
+    // 51 bước đều 27 Pa @ gió 20 %). Bản sửa này từng có ở nhánh nháp wip/preheat-ror-draft (761f94a, 30/07/2026)
+    // nhưng CHƯA BAO GIỜ gộp vào nhánh chính.
+    if (ftState == FT_WARMUP) {
+        airflowPercent = 0;              // chờ đầu: ép gió về 0 để áp suất ổn định
+    } else if (ftState == FT_RUNNING) {
+        airflowPercent = ftCurrentAir;   // quét: gió theo bước Air% hiện tại của bộ dò
+    } else if (naviSourceAIR == SOURCE_AI_AUTO) {
         // Chế độ AUTO: vacuumSetFlag_R và vacuumSetpoint_R được set bởi calibProgram()
         // vacuumSetFlag_R=1 → PID điều khiển airflow theo setpoint từ SD profile
         // vacuumSetFlag_R=0 → airflowPercent đã được calibProgram() gán trực tiếp từ SD

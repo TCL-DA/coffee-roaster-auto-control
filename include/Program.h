@@ -1964,6 +1964,15 @@ void programScan(){
         nodeHMI.writeSingleRegister(AUTO_PID_AIR_TU_W - 1, 0);   // nhả nút tuning trên HMI
         if (enDebug) SerialComputer.println("Factory tune cancelled: preheat is running");
     }
+    /* 29/11/2026 QC (v3.15.4): từ khi analogIn() nhường quyền lái gió cho bộ dò (ép 0 % rồi quét 0→100 %), dò chạy
+       song song MẺ RANG sẽ đè gió của hồ sơ AUTO / gió chỉnh tay → đang có mẻ (START = 1) thì huỷ dò, nhả nút.
+       HMI v28 đã KHOÁ nút dò khi đang rang (interlock $922.0 = gương START, màn System) — chốt này chặn trường hợp
+       còn lại: đang dò thì bấm Start mẻ. KHÔNG báo mã 418: chữ HMI của 418 ghi "đang làm nóng trống" → sai lý do. */
+    if (ftState != FT_IDLE && START_BTN_R == 1) {
+        pidFactoryTuneStop();
+        nodeHMI.writeSingleRegister(AUTO_PID_AIR_TU_W - 1, 0);   // nhả nút tuning trên HMI
+        if (enDebug) SerialComputer.println("Factory tune cancelled: roast batch is running");
+    }
     // R3: bảng feed-forward gió đầy giữa lúc quét → báo mã, đừng để tune báo xong 100%
     // như không có gì. Báo một lần rồi hạ cờ.
     if (ffTableFull) {

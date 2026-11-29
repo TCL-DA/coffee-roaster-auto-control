@@ -14,6 +14,8 @@
  *   premix, relay ngoài CH1 trống/quạt + CH2 khuấy + CH8 đèn, không van phễu).
  *   Bấm DỪNG lúc đang rang AUTO / rang lưu hồ sơ: KHÔNG tắt gas nữa (chủ máy 28/11) — autoOff_R chỉ còn tác dụng
  *   lúc DROP. Áp cho MỌI máy dựng từ v3.15.3.
+ * v3.15.4 (29/11/2026): dò PID gió / áp hút (nút W40032) kéo dài đúng 5 phút (chủ máy "đẩy lên 5 phút đi"):
+ *   chờ đầu 45 s + 51 bước × 5 s, lấy mẫu Pa 3 s cuối mỗi bước (trước 15 s + 51 × 3 s = 2:48). PID_Airflow.h.
  * Cấu hình hiện tại (20/09/2026) — firmware v3.12.0: máy 30 kg tự động rang cacao,
  *   mã hồ sơ M03 (docs/config/config-30kg-cacao-M03.md). CÓ loader (đầu cân
  *   Bluetooth), CÓ vacuum (cảm biến áp đấu ACI biến tần GIÓ slave 5), CÓ biến tần

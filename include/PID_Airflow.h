@@ -10,10 +10,10 @@
 //   Tự học và cập nhật FF table khi ổn định 10s
 //
 // [2] FACTORY AUTO-TUNE — khi bấm AUTO_PID_AIR_TU_R:
-//   Máy tự động quét Air% từ 0 → 100%, bước 1%, mỗi bước 3s
-//   Ghi lại cặp (Air%, Pa trung bình) vào FF table
+//   Gió về 0 %, chờ FT_WARMUP_SEC (45 s), rồi quét Air% từ 0 → 100%, bước 2% (51 bước), mỗi bước FT_STEP_HOLD_SEC (5 s)
+//   Ghi lại cặp (Air%, Pa trung bình FT_SETTLE_SEC giây cuối) vào FF table
 //   Sau khi xong → lưu SD, tắt tuning trên HMI
-//   Tổng thời gian: ~5 phút
+//   Tổng thời gian: 45 + 51×5 = 300 s = ĐÚNG 5 phút (29/11/2026; trước 15 + 51×3 = 2:48)
 //
 // Tích hợp (không thay đổi các file khác):
 //   setup()            : pidLoadFromSD()
@@ -62,8 +62,10 @@ const char* FF_FILE         = "/pid_ff.txt";
 const float SNAP_BUF_DEFAULT = 15.0f;  // buffer Air% mặc định khi chưa có SD data
 
 // Factory Auto-Tune
-const int   FT_STEP_HOLD_SEC =  3;     // giữ mỗi Air% 3s → 101 bước × 3s = ~5 phút 3s
-const int   FT_SETTLE_SEC    =  2;     // đo Pa ở 2 giây cuối sau khi đã settle
+// 29/11/2026 (chủ máy: "đẩy lên 5 phút đi"): TỔNG DÒ = FT_WARMUP_SEC + 51 bước × FT_STEP_HOLD_SEC = 45 + 51×5 = 300 s = 5:00.
+// (Trước: 15 + 51×3 = 168 s = 2:48.) Mỗi bước đứng lâu hơn → áp hút ổn định hơn trước khi lấy mẫu.
+const int   FT_STEP_HOLD_SEC =  5;     // giữ mỗi Air% 5 s (trước 3 s)
+const int   FT_SETTLE_SEC    =  3;     // đo Pa ở 3 giây cuối của bước (2 giây đầu chờ ổn định; trước đo 2 s cuối)
 const int   FT_AIR_START     =  0;     // bắt đầu từ 0%
 const int   FT_AIR_END       = 100;    // kết thúc ở 100%
 const int   FT_AIR_STEP      =  2;     // R3: 0->100 buoc 2 = 51 buoc, vua trong FF_MAX_ENTRIES=60
@@ -107,7 +109,7 @@ enum FTState : uint8_t {
     FT_DONE         // xong, chờ lưu SD
 };
 
-const int FT_WARMUP_SEC = 15;    // delay 15s sau khi bấm tune trước khi bắt đầu quét
+const int FT_WARMUP_SEC = 45;    // chờ 45 s (gió đã về 0 %) sau khi bấm dò rồi mới quét — trước 15 s; 29/11/2026 để tổng = 5:00
 
 FTState  ftState      = FT_IDLE;
 int      ftCurrentAir = 0;       // Air% đang set trong lúc tune
@@ -286,11 +288,10 @@ void _ftCalcSnapFactor();  // forward declaration
 //   [FT_STEP_HOLD_SEC-FT_SETTLE_SEC .. FT_STEP_HOLD_SEC-1] giây: lấy mẫu Pa
 //   Sau FT_STEP_HOLD_SEC giây: ghi entry, tăng Air% lên bước tiếp
 //
-// VD FT_STEP_HOLD_SEC=3, FT_SETTLE_SEC=2:
-//   Giây 0: set Air%, reset tích lũy
-//   Giây 1: chờ ổn định (bỏ qua)
-//   Giây 2: bắt đầu lấy mẫu Pa
-//   Giây 3: kết thúc bước, ghi entry = Pa trung bình của giây 2~3
+// Hiện tại FT_STEP_HOLD_SEC=5, FT_SETTLE_SEC=3:
+//   Nhịp 0–1: set Air%, chờ áp hút ổn định (bỏ qua)
+//   Nhịp 2–4: lấy mẫu Pa (3 mẫu)
+//   Hết nhịp 4: ghi entry = Pa trung bình 3 mẫu, sang bước tiếp
 // ============================================================
 
 void pidFactoryTuneStart() {
@@ -372,8 +373,12 @@ void _ftTick() {
         ftPaSamples = 0;
         ftCurrentAir += FT_AIR_STEP;
 
-        // Cập nhật % tiến trình lên HMI
-        { uint16_t pct = (uint16_t)((ftCurrentAir * 100) / FT_AIR_END);
+        // Cập nhật % tiến trình lên HMI = số bước ĐÃ XONG / tổng số bước (51).
+        // QC 29/11/2026: trước tính theo Air% của bước SẮP TỚI (ftCurrentAir/FT_AIR_END) → báo 100 % khi vẫn còn
+        // chạy bước cuối 5 s. Nay bước cuối xong mới đủ 100 %.
+        { const int tongBuoc = (FT_AIR_END - FT_AIR_START) / FT_AIR_STEP + 1;
+          const int daXong   = (ftCurrentAir - FT_AIR_START) / FT_AIR_STEP;
+          uint16_t pct = (uint16_t)((daXong * 100) / tongBuoc);
           if (pct > 100) pct = 100;
           tunePercent = pct; }
 

@@ -330,7 +330,10 @@ static void plant_step(double dt)
     if (P.et < P.amb)
         P.et = P.amb;
     // áp chân không theo gió
-    P.vac_pa = -(5.0 + 110.0 * air_pct() / 100.0);
+    // 29/11/2026: quy ước firmware "hút mạnh = số Pa DƯƠNG lớn hơn" (docs/guide/guide-vacuum-control-ms300-plc.md
+    // mục "Lưu ý dấu"; HMI đích $M48 50..250). Trước đây board ảo cho số ÂM → factory tune ('vac > 0') không học được
+    // điểm nào và PID áp hút chạy ngược chiều trên board ảo.
+    P.vac_pa = 5.0 + 110.0 * air_pct() / 100.0;
 }
 
 void sim_dac_set(uint8_t addr, uint16_t v)
