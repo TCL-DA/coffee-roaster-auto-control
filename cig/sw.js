@@ -2,13 +2,16 @@
 // khoá lưu ở IndexedDB 'cig-khoa' để không đè khoá của web tiến độ cùng tên miền).
 // Trên GitHub chỉ có trang.enc và anh/**/*.enc (AES-GCM 256, 12 byte đầu là IV). Khoá nằm trong IndexedDB của trình duyệt
 // sau khi nhập đúng mật khẩu; bấm "Khoá lại" là xoá.
+// Bảo mật 30/11: khoá cất dạng CryptoKey KHÔNG xuất được (extractable = false) -> mở công cụ nhà phát triển cũng không đọc ra
+// được byte khoá; tự khoá lại sau HAN_MS (8 giờ) kể từ lúc nhập mật khẩu.
 const DB = 'cig-khoa';
 // Khoá xáo byte mô hình 3D — phải TRÙNG KHOA_XAO trong nguon/index.html
 const KHOA_XAO = new Uint8Array([0x5a, 0x13, 0xc7, 0x8e, 0x21, 0xf4, 0x6b, 0x09, 0xd2, 0x77, 0x3e, 0xa1, 0x90, 0x4c, 0xe5, 0x18,
   0x67, 0xbb, 0x02, 0x9d, 0x3a, 0xc1, 0x56, 0xef, 0x84, 0x2b, 0x71, 0x0e, 0xd9, 0x45, 0xa8, 0x36]);
 const STORE = 'k';
+const HAN_MS = 8 * 3600 * 1000;   // tự khoá lại sau 8 giờ
 const LOAI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
-let khoa = null;
+let khoa = null, hetHan = 0;
 
 function moDb() {
   return new Promise((res, rej) => {
@@ -27,15 +30,22 @@ async function dbLam(che, viec) {
     t.onerror = () => rej(t.error);
   });
 }
-const luuKhoa = (raw) => dbLam('readwrite', (s) => s.put(raw, 'raw'));
+const luuBan = (ban) => dbLam('readwrite', (s) => s.put(ban, 'raw'));
+const nhapKhoa = (raw) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);   // không xuất được
+const luuKhoa = async (raw) => luuBan({ k: await nhapKhoa(raw), t: Date.now() });
 const docKhoa = () => dbLam('readonly', (s) => s.get('raw')).catch(() => null);
 const xoaKhoa = () => dbLam('readwrite', (s) => s.delete('raw')).catch(() => null);
 
 async function layKhoa() {
-  if (khoa) return khoa;
-  const raw = await docKhoa();
-  if (!raw) return null;
-  khoa = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  if (khoa && Date.now() < hetHan) return khoa;
+  khoa = null;
+  let ban = await docKhoa();
+  if (!ban) return null;
+  if (ban instanceof ArrayBuffer || ArrayBuffer.isView(ban)) {   // bản cũ (byte thô): đổi sang CryptoKey không xuất được
+    ban = { k: await nhapKhoa(ban), t: Date.now() }; await luuBan(ban);
+  }
+  if (!ban.k || !(Date.now() - ban.t < HAN_MS)) { await xoaKhoa(); return null; }   // quá 8 giờ -> bắt nhập lại
+  khoa = ban.k; hetHan = ban.t + HAN_MS;
   return khoa;
 }
 
@@ -48,7 +58,7 @@ self.addEventListener('message', (e) => {
   if (d.loai === 'khoa') {
     e.waitUntil((async () => { await luuKhoa(d.raw); khoa = null; await layKhoa(); tra({ loai: 'san-sang' }); })());
   } else if (d.loai === 'khoa-lai') {
-    e.waitUntil((async () => { khoa = null; await xoaKhoa(); tra({ loai: 'da-khoa' }); })());
+    e.waitUntil((async () => { khoa = null; hetHan = 0; await xoaKhoa(); tra({ loai: 'da-khoa' }); })());
   } else if (d.loai === 'hoi') {
     e.waitUntil((async () => tra({ loai: 'tra-loi', coKhoa: !!(await layKhoa()) }))());
   }
@@ -59,7 +69,8 @@ const NUT = `<button id="__khoa_lai" type="button" style="position:fixed;left:14
 font:500 13px Inter,system-ui,sans-serif;padding:8px 14px;border:1px solid #0b0d0c;background:#f6f8f7;color:#0b0d0c;
 border-radius:0;cursor:pointer">Khoá lại</button><script>(function(){var b=document.getElementById('__khoa_lai');
 b.onclick=function(){navigator.serviceWorker.ready.then(function(r){navigator.serviceWorker.addEventListener('message',
-function(e){if(e.data&&e.data.loai==='da-khoa')location.replace('./');});r.active.postMessage({loai:'khoa-lai'});});};})();</script>`;
+function(e){if(e.data&&e.data.loai==='da-khoa')location.replace('./');});r.active.postMessage({loai:'khoa-lai'});});};
+var con=__CON_MS__;if(con>0)setTimeout(function(){b.onclick();},Math.min(con,2147483000));})();</script>`;
 
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
@@ -91,7 +102,7 @@ self.addEventListener('fetch', (e) => {
       return veCua();
     }
     if (laTrang) {
-      const html = new TextDecoder().decode(ro).replace('</body>', NUT + '</body>');
+      const html = new TextDecoder().decode(ro).replace('</body>', NUT.replace('__CON_MS__', String(Math.max(1000, hetHan - Date.now()))) + '</body>');
       return new Response(html, { headers: { 'Content-Type': LOAI['.html'], 'Cache-Control': 'no-store' } });
     }
     if (laMoHinh) {
