@@ -3,6 +3,9 @@
 // Trên GitHub chỉ có trang.enc và anh/**/*.enc (AES-GCM 256, 12 byte đầu là IV). Khoá nằm trong IndexedDB của trình duyệt
 // sau khi nhập đúng mật khẩu; bấm "Khoá lại" là xoá.
 const DB = 'cig-khoa';
+// Khoá xáo byte mô hình 3D — phải TRÙNG KHOA_XAO trong nguon/index.html
+const KHOA_XAO = new Uint8Array([0x5a, 0x13, 0xc7, 0x8e, 0x21, 0xf4, 0x6b, 0x09, 0xd2, 0x77, 0x3e, 0xa1, 0x90, 0x4c, 0xe5, 0x18,
+  0x67, 0xbb, 0x02, 0x9d, 0x3a, 0xc1, 0x56, 0xef, 0x84, 0x2b, 0x71, 0x0e, 0xd9, 0x45, 0xa8, 0x36]);
 const STORE = 'k';
 const LOAI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
 let khoa = null;
@@ -66,7 +69,13 @@ self.addEventListener('fetch', (e) => {
   const rel = u.pathname.slice(goc.length);
   const laTrang = rel === 'trang.html';
   const laAnh = rel.startsWith('anh/') && /\.(jpg|js|glb)$/.test(rel); // glb: mô hình 3D (bao cà phê)
+  const laMoHinh = rel.endsWith('.glb');
   if (!laTrang && !laAnh) return;
+  // Mô hình 3D chỉ trả cho trang (fetch có header X-CIG-Tai); gõ thẳng đường dẫn / tải trực tiếp -> 403
+  if (laMoHinh && e.request.headers.get('X-CIG-Tai') !== '1') {
+    e.respondWith(new Response('', { status: 403 }));
+    return;
+  }
   e.respondWith((async () => {
     const veCua = () => (laTrang ? Response.redirect(self.registration.scope, 302) : new Response('', { status: 401 }));
     const k = await layKhoa();
@@ -84,6 +93,12 @@ self.addEventListener('fetch', (e) => {
     if (laTrang) {
       const html = new TextDecoder().decode(ro).replace('</body>', NUT + '</body>');
       return new Response(html, { headers: { 'Content-Type': LOAI['.html'], 'Cache-Control': 'no-store' } });
+    }
+    if (laMoHinh) {
+      // Xáo byte (XOR) trước khi đưa cho trang: lưu từ tab Network về sẽ không mở được. Khoá trùng KHOA_XAO trong trang.
+      const x = new Uint8Array(ro);
+      for (let i = 0; i < x.length; i++) x[i] ^= KHOA_XAO[i & 31];
+      return new Response(x, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } });
     }
     return new Response(ro, { headers: { 'Content-Type': LOAI[rel.slice(rel.lastIndexOf('.'))], 'Cache-Control': 'no-store' } });
   })());
