@@ -27,7 +27,7 @@
     <h1>Mặt bằng CIG</h1>
     <p>Trang nội bộ — nhập mật khẩu để xem.</p>
     <form id="form" autocomplete="off" onsubmit="return false">
-      <input id="mk" type="password" placeholder="Mật khẩu" autocomplete="new-password" spellcheck="false" aria-label="Mật khẩu">
+      <input id="mk" type="password" inputmode="numeric" placeholder="Mật khẩu" autocomplete="new-password" spellcheck="false" aria-label="Mật khẩu">
       <button id="nut" type="submit">Mở</button>
     </form>
     <div class="bao" id="bao" role="status" aria-live="polite"></div>
@@ -65,11 +65,18 @@
     });
   }
 
+  // Gõ đủ 4 ký tự là tự thử mở (đúng thì vào luôn, không cần bấm Mở)
+  let dangThu = false;
+  $('#mk').addEventListener('input', () => {
+    if ($('#mk').value.length >= 4 && !dangThu) $('#form').requestSubmit();
+  });
   $('#form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (dangThu) return;
     const mk = $('#mk').value;
     if (mk.length < 4) { bao('Mật khẩu có ít nhất 4 ký tự.'); return; }
-    $('#nut').disabled = true; bao('');
+    dangThu = true;
+    $('#nut').disabled = true; bao('Đang mở…');
     try {
       const g = await (await fetch('khoa.json', { cache: 'no-cache' })).json();
       const raw = new Uint8Array(await danKhoa(mk, g));
@@ -84,6 +91,9 @@
       bao('Không mở được: ' + err.message);
     } finally {
       $('#nut').disabled = false;
+      dangThu = false;
+      // người dùng gõ thêm trong lúc đang thử -> thử lại với giá trị mới
+      if ($('#mk').value && $('#mk').value !== mk && $('#mk').value.length >= 4) $('#form').requestSubmit();
     }
   });
   $('#mk').focus();
