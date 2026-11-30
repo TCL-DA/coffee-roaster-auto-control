@@ -4,7 +4,7 @@
 // sau khi nhập đúng mật khẩu; bấm "Khoá lại" là xoá.
 const DB = 'cig-khoa';
 const STORE = 'k';
-const LOAI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg' };
+const LOAI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
 let khoa = null;
 
 function moDb() {
@@ -65,7 +65,7 @@ self.addEventListener('fetch', (e) => {
   if (!u.pathname.startsWith(goc)) return;
   const rel = u.pathname.slice(goc.length);
   const laTrang = rel === 'trang.html';
-  const laAnh = rel.startsWith('anh/') && /\.(jpg|js)$/.test(rel);
+  const laAnh = rel.startsWith('anh/') && /\.(jpg|js|glb)$/.test(rel); // glb: mô hình 3D (bao cà phê)
   if (!laTrang && !laAnh) return;
   e.respondWith((async () => {
     const veCua = () => (laTrang ? Response.redirect(self.registration.scope, 302) : new Response('', { status: 401 }));
