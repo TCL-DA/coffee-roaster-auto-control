@@ -1,7 +1,8 @@
-// Service worker giải mã trang tiến độ + ảnh ngay trong trình duyệt.
+// Service worker giải mã trang mặt bằng CIG ngay trong trình duyệt (bản riêng của vỏ web tiến độ:
+// khoá lưu ở IndexedDB 'cig-khoa' để không đè khoá của web tiến độ cùng tên miền).
 // Trên GitHub chỉ có trang.enc và anh/**/*.enc (AES-GCM 256, 12 byte đầu là IV). Khoá nằm trong IndexedDB của trình duyệt
 // sau khi nhập đúng mật khẩu; bấm "Khoá lại" là xoá.
-const DB = 'tien-do-khoa';
+const DB = 'cig-khoa';
 const STORE = 'k';
 const LOAI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg' };
 let khoa = null;

@@ -68,7 +68,7 @@
   $('#form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const mk = $('#mk').value;
-    if (mk.length < 6) { bao('Mật khẩu có ít nhất 6 ký tự.'); return; }
+    if (mk.length < 4) { bao('Mật khẩu có ít nhất 4 ký tự.'); return; }
     $('#nut').disabled = true; bao('');
     try {
       const g = await (await fetch('khoa.json', { cache: 'no-cache' })).json();
