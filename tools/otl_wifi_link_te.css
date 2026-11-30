@@ -1,0 +1,182 @@
+/* OTL WiFi Link — áo "teenage engineering": catalogue công nghiệp dưới đèn studio.
+   Nạp SAU app.css, chỉ ghi đè; gỡ thẻ <link> này là app về áo OTL V7 cũ, không mất gì.
+
+   Cốt lõi bộ style: không bo góc, không bóng, không gradient; nền gần trắng; phân vùng bằng NÉT TÓC 1 px chứ
+   không bằng mảng nền; chữ mảnh; màu bị phát chẩn — chỉ một điểm màu duy nhất. "Món hàng" là vật dày duy nhất
+   trên trang, mọi thứ khác thì thì thầm xung quanh. Ở app này "món hàng" = IP của module ⇒ đặt lên dải tối.
+
+   ⚠ HAI CHỖ LỆCH BỘ STYLE, CÓ CHỦ Ý (chủ máy chốt 11/10/2026: "loại bỏ màu đen ra", "xám và đỏ là chủ đạo";
+   chữ chính #3D434D không đen tuyền):
+     1. Chữ + dải tối dùng XÁM THAN, không dùng đen tuyền #000 / carbon #0f0e12.
+     2. Nút chính giữ ĐỎ OTL (bộ style để đen đặc). Đỏ đóng đúng vai "điểm màu duy nhất" mà bộ style cho phép.
+   Mở trang với ?te=pure để xem bản ĐÚNG BỘ STYLE (đen tuyền + nút đen + chữ nét tóc 100/13px) rồi so.
+
+   ⚠ CHỮ MẢNH VÀ TIẾNG VIỆT: bộ style bắt body weight 100 ở 13px. Dấu tiếng Việt (ấ ể ữ ộ) vẽ bằng nét tóc cỡ
+   đó thì mất dấu, mà đây là app khách mở lúc đang kẹt chứ không phải trang catalogue để ngắm ⇒ mặc định body
+   weight 300 / 14px, để nét tóc 100 cho nhãn và chú thích. ?te=pure cho xem đúng 100/13px.
+
+   Chữ: te-20 là font riêng của hãng, không mua được, mà app phải chạy offline ở quán nên KHÔNG tải font web.
+   Dùng font hệ thống có trục weight biến thiên: Segoe UI Variable (Windows) / SF Pro (macOS) chạy được
+   weight 100–300 thật, đúng chất nét dây của bộ style. */
+
+:root{
+  /* ── Năm màu trung tính của bộ style ── */
+  --te-canvas:#F6F8F7;           /* nền trang */
+  --te-steel:#E5E5E5;            /* nét tóc phân vùng */
+  --te-graphite:#B2B2B2;         /* nét tóc im hơn + chữ chú thích TRÊN DẢI TỐI */
+  --te-carbon:#2E2B2A;           /* dải tối — xám than, KHÔNG phải carbon #0f0e12 (luật "bỏ màu đen") */
+  --te-ink:#3D434D;              /* chữ chính — xám xanh than, không đen tuyền */
+
+  /* Chữ phụ: bộ style để #B2B2B2, nhưng trên nền #F6F8F7 thì tỉ lệ tương phản chỉ ~1,9:1 — không đọc nổi.
+     App này đầy chữ hướng dẫn nên chữ phụ phải đạt ngưỡng đọc được; #B2B2B2 chỉ dùng trên dải tối. */
+  --te-ink-2:#4A5058;            /* 7,6:1 — đậm thêm một nấc cho rõ */
+  --te-ink-3:#5A6068;            /* 6,0:1 — nhãn, chú thích nhỏ (#6E747C chỉ 4,42:1, #656B73 5,0:1) */
+  --te-amber-dark:#E0A040;       /* hổ phách dùng TRÊN DẢI TỐI: #B45309 ở đó chỉ 2,8:1, không đọc nổi */
+
+  /* Chủ máy 28/10/2026: "font chữ rõ nét hơn giùm" ⇒ nâng một nấc toàn bộ. Bộ style gốc để body 100/13px,
+     nhưng nét tóc cỡ đó thì dấu tiếng Việt mất và app này đọc lúc đang kẹt. Chất bộ style vẫn giữ nhờ phần
+     cấu trúc (cắt thẳng, nét tóc phân vùng, dải tối, màu phát chẩn), không nhờ chữ mảnh. ?te=pure vẫn 100/13px. */
+  --te-weight-body:400;          /* was 300 */
+  --te-weight-hair:300;          /* nhãn, chú thích, chữ trên dải tối (was 100) */
+  --te-weight-strong:500;        /* số liệu cần đọc nhanh: IP, giá trị cấu hình */
+  --te-size-body:15px;           /* was 14px */
+  --te-size-caption:13.5px;
+
+  /* ── Nối vào bảng token sẵn có của app: đổi ở đây là cả app đổi theo ── */
+  --bg:var(--te-canvas);
+  --surface:var(--te-canvas);    /* bỏ thẻ trắng — phân vùng bằng nét tóc, không bằng mảng nền */
+  --tile:var(--te-canvas);
+  --tile-2:var(--te-steel);
+  --line:var(--te-steel);
+  --line-2:var(--te-graphite);
+  --line-strong:var(--te-ink);
+  --text:var(--te-ink);
+  --text-2:var(--te-ink-2);
+  --text-3:var(--te-ink-3);
+  --on-red:var(--te-canvas);
+
+  --r-s:0; --r-m:0; --r-l:0;     /* "0 px bo góc ở mọi thành phần — cắt thẳng, không thương lượng" */
+
+  --font:"Segoe UI Variable Text","Segoe UI",-apple-system,"SF Pro Text",system-ui,"Noto Sans",sans-serif;
+}
+
+/* Bản ĐÚNG BỘ STYLE — ?te=pure: đen tuyền, carbon thật, nút đen, chữ nét tóc 13px */
+html[data-te="pure"]{
+  --te-ink:#000000;
+  --te-amber-dark:#E0A040;
+  --te-carbon:#0F0E12;
+  --te-ink-2:#000000;
+  --te-ink-3:#000000;
+  --te-weight-body:100;
+  --te-weight-hair:100;
+  --te-weight-strong:100;
+  --te-size-body:13px;
+  --te-size-caption:13px;
+  --red:#000000; --red-press:#2E2B2A;
+}
+
+/* ── Nền và chữ ─────────────────────────────────────────────────────────── */
+body{ font:var(--te-weight-body) var(--te-size-body)/1.55 var(--font); letter-spacing:0;
+  -webkit-font-smoothing:auto; }   /* app.css để 'antialiased' — trên macOS nó làm nét MỎNG đi */
+.layout{ max-width:1200px; }
+
+/* Bỏ sạch bo góc kể cả chỗ ghi thẳng số px trong app.css (trừ hình tròn thật sự) */
+.card, .btn, .seg, .seg button, .seg > .thumb, .mod, .kv-row, .temp, .chip, .count, .prog, .prog i, .drop,
+input, select, textarea, .alert, .toast, .modal, .wifi-list, .wifi-list > *, .set-body, .co-list a,
+.rs-act > *, .aset-opts, .ao-grid > *, .hero, .sum, .result, dl.info, .tech, #setup, #nosel{
+  border-radius:0 !important;
+}
+.seg > .thumb{ background:var(--te-canvas); border:1px solid var(--te-ink); }   /* mặt sáng: app.css để chữ ô đang chọn màu đậm */
+:focus-visible{ border-radius:0; outline:2px solid var(--te-ink); outline-offset:2px; }
+
+/* ── Thanh trên: một nét tóc, không mảng nền ───────────────────────────── */
+.top{ background:var(--te-canvas); border-bottom:1px solid var(--te-steel); }
+.top-in{ max-width:1200px; height:66px; padding:0 var(--spacing-33,33px); gap:15px; }
+.top h1{ font-weight:500; font-size:24px; letter-spacing:0; }
+/* ⛔ KHÔNG text-transform:lowercase ở đây: bộ style gốc để wordmark chữ thường, nhưng OTL là TÊN CÔNG TY,
+   viết thành 'otl' là viết sai tên. Chữ thường chỉ dùng cho nhãn chung chung (vd 'module ip' ở dải tối). */
+.top p{ font-weight:var(--te-weight-hair); font-size:var(--te-size-caption); color:var(--te-ink-3); }
+
+/* ── Thẻ: dải có kẻ chỉ, không phải hộp ────────────────────────────────── */
+.card{ background:transparent; border:0; border-top:1px solid var(--te-steel); padding:22px 0; }
+.card:first-child{ border-top:0; }
+.card h2{ font-weight:400; font-size:19px; line-height:1.15; }
+.card-head{ margin-bottom:15px; }
+.col{ gap:0 !important; }
+
+/* ── Dải tối: "món hàng" của app là IP module ─────────────────────────── */
+.card.hero{ background:var(--te-carbon); border:0; padding:33px; margin-bottom:22px; }
+.hero .label{ font-weight:var(--te-weight-hair); font-size:var(--te-size-caption); color:var(--te-graphite);
+  text-transform:lowercase; letter-spacing:0; }   /* nhãn chung chung, không phải tên riêng */
+.hero .big{ font-weight:200; font-size:56px; line-height:1.11; letter-spacing:-.01em; color:var(--te-canvas); margin:15px 0; }
+.card.hero .chip{ background:transparent; border:1px solid var(--te-graphite); color:var(--te-canvas); font-weight:var(--te-weight-hair); }
+.card.hero .chip.warn{ background:transparent; border-color:var(--te-amber-dark); color:var(--te-amber-dark); }
+.card.hero .chip.ok{ color:var(--te-canvas); }
+.card.hero .btn{ background:transparent; border-color:var(--te-graphite); color:var(--te-canvas); }
+.card.hero .btn:hover{ background:rgba(246,248,247,.08); }
+
+/* ── Nút: viền nét tóc, mặt phẳng, chữ nhẹ ────────────────────────────── */
+.btn{ border:1px solid var(--te-ink); background:transparent; color:var(--te-ink); font-weight:var(--te-weight-body);
+  min-height:40px; padding:0 15px; }
+.btn:hover{ background:var(--te-steel); }
+.btn.primary{ background:var(--red); border-color:var(--red); color:var(--on-red); font-weight:var(--te-weight-strong); }
+.btn.primary:hover{ background:var(--red-press); border-color:var(--red-press); }
+.btn.ghost{ border-color:var(--te-graphite); color:var(--te-ink-2); }
+.btn.sm{ min-height:34px; font-size:var(--te-size-caption); }
+
+/* Nút gạt: nét tóc, ô đang chọn đảo màu đặc — không nền bo tròn */
+.seg{ background:transparent; border:1px solid var(--te-steel); padding:0; gap:0; }
+.seg button{ border:0; border-right:1px solid var(--te-steel); background:transparent; font-weight:var(--te-weight-body);
+  color:var(--te-ink-2); min-height:34px; }
+.seg button:last-child{ border-right:0; }
+.seg button:hover{ background:var(--te-steel); }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"]{ background:transparent; color:var(--te-ink); }
+
+/* ── Danh sách module: hàng kẻ chỉ kiểu catalogue ─────────────────────── */
+.mods{ gap:0; }
+.mod{ background:transparent; border:0; border-bottom:1px solid var(--te-steel); padding:15px 0; min-height:0; }
+.mod:hover{ background:var(--te-steel); }
+.mod[aria-current="true"]{ background:transparent; border-bottom-color:var(--te-ink); }
+.mod .ip{ font-weight:var(--te-weight-strong); font-size:19px; }
+.mod .mac{ font-weight:400; font-size:13px; color:var(--te-ink-3); }
+.mod .tag{ font-weight:var(--te-weight-hair); font-size:var(--te-size-caption); color:var(--te-ink-2); }
+
+/* ── Hàng khoá–giá trị, ô nhiệt độ: kẻ chỉ thay vì mảng nền ───────────── */
+.kv-row{ background:transparent; border-bottom:1px solid var(--te-steel); padding:12px 0; }
+.kv-row .k{ font-weight:var(--te-weight-hair); color:var(--te-ink-3); font-size:var(--te-size-caption); }
+.kv-row .v{ font-weight:var(--te-weight-strong); font-size:19px; }
+.temps{ gap:0; border-top:1px solid var(--te-steel); margin-top:15px; }
+.temp{ background:transparent; padding:15px 0; }
+.temp+.temp{ border-left:1px solid var(--te-steel); padding-left:15px; }
+.temp .k{ font-weight:var(--te-weight-hair); font-size:var(--te-size-caption); }
+.temp .v{ font-weight:300; font-size:40px; line-height:1.11; }
+.temp .v small{ font-weight:var(--te-weight-hair); color:var(--te-ink-3); }
+
+/* ── Chi tiết module, nhãn, chú thích: nét tóc ────────────────────────── */
+dl.info dt, dl.info dd{ border-bottom:1px solid var(--te-steel); padding:12px 0; }
+dl.info dt{ font-weight:var(--te-weight-hair); color:var(--te-ink-3); font-size:var(--te-size-caption);
+  padding-right:15px; }   /* padding gộp ở dòng trên xoá mất lề phải ⇒ chữ khoá dính giá trị */
+dl.info dd{ font-weight:var(--te-weight-strong); }
+.chip{ background:transparent; border:1px solid var(--te-steel); color:var(--te-ink-2); font-weight:var(--te-weight-hair); }
+.count{ background:transparent; border:1px solid var(--te-steel); font-weight:var(--te-weight-body); color:var(--te-ink-2); }
+.co-help, .empty ol, .helper, .muted{ font-weight:var(--te-weight-body); color:var(--te-ink-2); }
+.co-list a{ font-weight:var(--te-weight-body); }
+.co-ver{ font-weight:var(--te-weight-hair); font-size:var(--te-size-caption); color:var(--te-ink-3); }
+
+/* ── Ô kéo thả tệp, thanh tiến trình, cảnh báo ────────────────────────── */
+.drop{ border:1px dashed var(--te-graphite); background:transparent; font-weight:var(--te-weight-body); }
+.prog{ height:1px; background:var(--te-steel); }
+.prog i{ background:var(--te-ink); }
+.alert{ background:transparent; border:1px solid var(--amber); color:var(--amber); font-weight:var(--te-weight-body); }
+
+/* Khối thương hiệu O Tesla = "chân trang dải tối" của bộ style */
+.card.co{ background:var(--te-carbon); border:0; padding:33px; color:var(--te-canvas); }
+.card.co h2, .card.co .co-help, .card.co .co-list a, .card.co .muted, .card.co .co-ver{ color:var(--te-canvas); }
+.card.co .co-help, .card.co .co-ver{ color:var(--te-graphite); }
+.card.co .co-list svg.i{ color:var(--te-canvas); }
+.card.co .co-list a:hover{ color:var(--te-graphite); }
+
+@media (max-width:720px){
+  .card.hero, .card.co{ padding:22px 15px; }
+  .hero .big{ font-size:40px; }
+}

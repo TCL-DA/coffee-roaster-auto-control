@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OTL Auto Artisan Connector</title>
+<meta name="description" content="Phần mềm nối Artisan với máy rang cà phê O Tesla — bản cắm dây (tự dò cổng COM, tự dò Modbus, tự mở Artisan) và bản WiFi (tự tìm và tự cài module WiFi trên máy rang).">
+<link rel="stylesheet" href="app.css">
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<style>
+/* Trang tải + dò — bộ áo dùng chung với app (app.css), đây chỉ là phần riêng của trang web.
+   Thiết kế cho CẢ điện thoại: mọi khối tự co, không khối nào đặt bề rộng cứng. */
+
+/* ── Hai tab ──────────────────────────────────────────────────────────── */
+.tabs{ display:flex; gap:0; border-bottom:1px solid var(--ink); margin-bottom:var(--gap-l); }
+.tabs button{ flex:1 1 0; min-width:0; font:700 clamp(15px,3.6vw,19px)/1.1 var(--font);
+  text-transform:uppercase; letter-spacing:.04em; color:var(--ink-2); background:transparent;
+  border:0; border-bottom:4px solid transparent; padding:16px 10px; cursor:pointer; }
+.tabs button[aria-selected="true"]{ color:var(--ink); border-bottom-color:var(--red); }
+.tabs button:focus-visible{ outline:3px solid var(--red); outline-offset:-3px; }
+.tabs .dau{ display:block; font-size:12px; font-weight:500; letter-spacing:.02em;
+  text-transform:none; color:var(--ink-2); margin-top:3px; }
+
+/* ── Nút chính: một nút, chiếm cả bề ngang, cỡ chữ tự co ───────────────── */
+.go{ width:100%; min-height:clamp(84px,18vw,124px); font-size:clamp(24px,6vw,40px); }
+.tai,.tai2{ display:flex; width:100%; box-sizing:border-box; align-items:center; justify-content:center;
+  text-align:center; margin-top:0; padding:clamp(18px,5vw,26px) var(--gap);
+  background:var(--red); color:#fff; border:1px solid var(--red);
+  font:700 clamp(24px,6vw,34px)/1.1 var(--font);
+  text-transform:uppercase; letter-spacing:.05em; text-decoration:none; }
+.tai:hover,.tai2:hover{ background:var(--red-press); border-color:var(--red-press); }
+.tai:focus-visible,.tai2:focus-visible{ outline:3px solid var(--ink); outline-offset:3px; }
+.tai small,.tai2 small{ display:block; font-size:clamp(12px,3.2vw,15px); font-weight:500; letter-spacing:.02em;
+  text-transform:none; margin-top:7px; opacity:.92; }
+
+/* ── Chữ dẫn ──────────────────────────────────────────────────────────── */
+.dan{ max-width:68ch; font-size:clamp(16px,4vw,19px); line-height:1.55; margin:0 0 var(--gap-l); }
+.dan-phu{ max-width:68ch; font-size:clamp(14px,3.6vw,17px); font-weight:500; color:var(--ink-2);
+  line-height:1.55; }
+
+/* ── Năm bước ─────────────────────────────────────────────────────────── */
+.buoc{ margin-top:var(--gap-l); border-top:1px solid var(--ink); }
+.row .so{ font-size:clamp(18px,5vw,26px); }
+.row h2{ font-size:clamp(16px,4.2vw,22px); }
+.row .ct{ font-size:clamp(13px,3.4vw,17px); }
+.row .tt{ font-size:clamp(11px,3vw,15px); }
+/* Mép ngoài không đặt được: trên điện thoại cột trạng thái phải xuống dòng thay vì ép chữ. */
+@media (max-width:560px){
+  .row{ grid-template-columns:36px 1fr; gap:10px; }
+  .row .tt{ grid-column:2; margin-top:2px; }
+}
+
+/* ── Dải kết quả + ô nhập tên cổng ────────────────────────────────────── */
+.ket .ket-may{ margin:6px 0 0; font:700 clamp(18px,5vw,24px)/1.2 var(--font);
+  text-transform:uppercase; letter-spacing:.03em; color:var(--canvas); }
+.ket .so-lieu{ gap:var(--gap-l); }
+.ket .o{ min-width:92px; }
+.ket .o b{ font-size:clamp(24px,7vw,40px); }
+.ket .xuat{ display:flex; align-items:flex-end; gap:var(--gap); flex-wrap:wrap;
+  margin-top:var(--gap-l); padding-top:var(--gap-l); border-top:1px solid var(--ink-2); }
+.ket .xuat .lab{ color:var(--graphite); }
+.ket .xuat input{ font:700 20px/1 var(--font); letter-spacing:.06em; text-transform:uppercase;
+  color:var(--canvas); background:transparent; border:1px solid var(--graphite);
+  padding:13px 16px; width:130px; font-variant-numeric:tabular-nums; }
+.ket .xuat input:focus-visible,.ket .xuat .btn:focus-visible{ outline:3px solid var(--canvas);
+  outline-offset:2px; }
+.ket .xuat .btn{ color:var(--carbon); background:var(--canvas); border-color:var(--canvas); flex:1 1 auto; }
+.ket .xuat .btn:disabled{ color:var(--graphite); background:transparent; border-color:var(--graphite);
+  cursor:not-allowed; }
+.ket .nho{ font-size:clamp(13px,3.4vw,15px); color:var(--graphite); max-width:68ch; }
+.ket .xuat input::placeholder{ color:var(--graphite); opacity:1; }
+/* Chưa biết tên cổng: viền dày, sáng hẳn lên — chỗ cần gõ phải nhìn ra ngay */
+.ket .xuat input.can-dien{ border:3px solid var(--canvas); padding:11px 14px; }
+.ket .btn.ma{ color:var(--canvas); background:transparent; border-color:var(--graphite); margin-right:12px; }
+.ket .btn.ma:hover{ border-color:var(--canvas); }
+.ket .btn.ma:focus-visible{ outline:3px solid var(--canvas); outline-offset:2px; }
+/* Chú thích nằm hẳn DƯỚI nút: để cạnh nút thì trên điện thoại chữ chảy vòng quanh nút, đọc rối */
+.ket .ma + .nho{ display:block; margin-top:10px; }
+
+/* ── Bảng hỏi (chọn máy / chọn cổng) ──────────────────────────────────── */
+.hoi .hang{ display:flex; gap:var(--gap); flex-wrap:wrap; margin-top:var(--gap); }
+.hoi .hang .btn{ display:flex; flex-direction:column; align-items:flex-start; gap:4px;
+  text-align:left; flex:1 1 240px; }
+.hoi .hang .btn span{ font-size:14px; font-weight:500; letter-spacing:.02em; text-transform:none;
+  color:var(--ink-2); font-variant-numeric:tabular-nums; }
+
+/* ── Khối hai cột ─────────────────────────────────────────────────────── */
+.doi{ display:grid; grid-template-columns:1fr 1fr; gap:var(--gap-xl); margin-top:var(--gap-xl); }
+.doi h2{ font-size:clamp(16px,4.2vw,19px); margin-bottom:10px; }
+.doi ul{ padding-left:20px; margin:0; }
+.doi li{ margin-bottom:8px; font-size:clamp(14px,3.6vw,17px); }
+.canh{ border:2px solid var(--amber); padding:var(--gap-l); margin-top:var(--gap-l); }
+.canh h2{ font-size:clamp(16px,4.2vw,19px); color:var(--amber); }
+.canh p{ margin:10px 0 0; max-width:68ch; font-size:clamp(14px,3.6vw,17px); }
+.canh ul{ margin:10px 0 0; padding-left:20px; max-width:68ch; }
+.canh li{ margin-bottom:8px; font-size:clamp(14px,3.6vw,17px); }
+.canh a{ color:var(--ink); font-weight:700; }
+/* Mã kiểm tệp: phải xuống dòng được trên điện thoại, không thì tràn ngang cả trang. */
+.canh code,.bam{ font-family:ui-monospace,Consolas,monospace; font-size:0.88em;
+  word-break:break-all; overflow-wrap:anywhere; }
+#sha{ display:inline-block; margin:4px 0; font-weight:700; }
+.buoc-so{ margin:var(--gap) 0 0; padding-left:24px; max-width:68ch; }
+.buoc-so li{ margin-bottom:10px; font-size:clamp(15px,4vw,18px); }
+.sosanh small{ display:block; font-weight:500; text-transform:none; letter-spacing:0;
+  color:var(--ink-2); font-size:12px; margin-top:2px; }
+
+/* ── Bảng so sánh web / exe ───────────────────────────────────────────── */
+.sosanh{ width:100%; border-collapse:collapse; margin-top:var(--gap); font-size:clamp(13px,3.4vw,16px); }
+.sosanh th,.sosanh td{ text-align:left; padding:9px 10px; border-bottom:1px solid var(--steel);
+  vertical-align:top; }
+.sosanh th{ font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:13px;
+  color:var(--ink-2); }
+.sosanh td:nth-child(2),.sosanh td:nth-child(3),
+.sosanh th:nth-child(2),.sosanh th:nth-child(3){ text-align:center; width:4.5em; }
+.co{ color:var(--ok); font-weight:700; }
+.khong{ color:var(--red); font-weight:700; }
+.mot-phan{ color:var(--amber); font-weight:700; }
+
+@media (max-width:860px){ .doi{ grid-template-columns:1fr; gap:var(--gap-l); } }
+@media (max-width:560px){
+  .main{ padding:var(--gap) var(--gap) var(--gap-xl); }
+  .top-in{ padding:14px var(--gap); }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <img class="mark" alt="O Tesla" src="data:image/png;base64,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">
+    <div>
+      <h1>OTL AUTO ARTISAN CONNECTOR</h1>
+      <div class="sub">Nối Artisan với máy rang O Tesla — cắm dây hoặc qua WiFi</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="lab" style="margin:0">PHIÊN BẢN 1.8</span>
+  </div>
+</header>
+
+<main class="main">
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-do" aria-controls="panel-do" aria-selected="true">
+      DÒ MÁY RANG<span class="dau">chạy ngay trên trang này</span></button>
+    <button type="button" role="tab" id="tab-tai" aria-controls="panel-tai" aria-selected="false">
+      TẢI PHẦN MỀM<span class="dau">bản Windows, đủ năm bước</span></button>
+    <button type="button" role="tab" id="tab-wifi" aria-controls="panel-wifi" aria-selected="false">
+      QUA WIFI<span class="dau">máy rang có module WiFi</span></button>
+  </div>
+
+  <!-- ── Tab 1: dò ngay trên trang ─────────────────────────────────────── -->
+  <section id="panel-do" role="tabpanel" aria-labelledby="tab-do">
+    <p class="dan">Cắm cáp từ máy rang vào máy tính, bật máy rang, rồi bấm <b>BẮT ĐẦU</b>.
+      Trang này tự tìm cáp, tự dò tốc độ truyền và kiểu Modbus, tự nhận ra là máy nào, rồi tạo
+      tệp cài đặt cho Artisan.</p>
+
+    <div id="wkhong" class="canh" hidden>
+      <h2>MÁY NÀY KHÔNG MỞ ĐƯỢC CỔNG COM</h2>
+      <p>Mở cổng COM từ trang web chỉ chạy được trên <b>Chrome hoặc Edge, trên máy tính</b>.
+      Điện thoại và Safari không có. Sang tab <b>TẢI PHẦN MỀM</b> để lấy bản Windows.</p>
+    </div>
+
+    <div id="wkhoi">
+      <button id="wgo" type="button" class="go">BẮT ĐẦU</button>
+      <div id="wbao" class="bao" role="status">
+        <span class="bao-buoc" id="wbao-buoc" hidden></span>
+        <span class="bao-chu" id="wbao-chu">Cắm cáp, bật máy rang, rồi bấm nút trên.</span>
+      </div>
+      <div id="wprog" class="prog" hidden><i id="wthanh"></i></div>
+
+      <div id="wdriver" class="canh" hidden>
+        <h2>WINDOWS CHƯA NHẬN CÁP — THIẾU DRIVER</h2>
+        <p>Không có cổng COM nào hiện ra, nghĩa là Windows chưa nhận cáp USB–RS485. Trang web
+        <b>không cài driver được</b> — cài driver cần quyền quản trị của Windows, trình duyệt bị cấm
+        chạm vào. Hai cách:</p>
+        <p style="margin-top:var(--gap)"><b>Cách nhanh nhất —</b> tải bản phần mềm Windows. Bản đó
+        <b>đã kèm sẵn driver</b> cho CH340 / CH9102, CP210x, PL2303 và FTDI: nó tự cài giùm rồi
+        làm luôn cả năm bước, tự mở Artisan — bạn chỉ còn bấm ON là rang.</p>
+        <p><button type="button" class="btn" id="wdriver-exe">SANG TAB TẢI PHẦN MỀM</button></p>
+        <p style="margin-top:var(--gap-l)"><b>Hoặc tự cài —</b> xem trong Device Manager cáp của bạn
+        là chip gì, rồi tải đúng bộ bên dưới từ trang của hãng, giải nén và chạy:</p>
+        <ul>
+          <li><b>CH340 / CH341 / CH9102</b> —
+            <a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html" target="_blank" rel="noopener">wch-ic.com</a>
+            (cáp rẻ hay dùng nhất)</li>
+          <li><b>CP2102 / CP2105</b> —
+            <a href="https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers" target="_blank" rel="noopener">silabs.com</a></li>
+          <li><b>PL2303</b> —
+            <a href="https://www.prolific.com.tw/US/ShowProduct.aspx?p_id=225&amp;pcid=41" target="_blank" rel="noopener">prolific.com.tw</a></li>
+          <li><b>FT232 / FT2232</b> —
+            <a href="https://ftdichip.com/drivers/vcp-drivers/" target="_blank" rel="noopener">ftdichip.com</a></li>
+        </ul>
+        <p>Chỉ tải từ đúng bốn trang hãng ở trên, đừng tải từ trang tải hộ — driver là phần mềm chạy
+        ở mức nhân Windows.</p>
+        <p><b>Cáp PL2303 mà Windows báo &ldquo;mã 10&rdquo;:</b> đó là chip nhái, driver Prolific đời
+        mới chặn thẳng. Phải dùng bản driver cũ 3.3.2.102, hoặc đổi sang cáp CH340 / CP2102.</p>
+      </div>
+
+      <div class="buoc" id="wbuoc"></div>
+
+      <div id="whoi" class="hoi" hidden>
+        <h2 id="whoi-tieu">CẦN BẠN CHỌN</h2>
+        <p id="whoi-noi"></p>
+        <div class="hang" id="whoi-nut"></div>
+      </div>
+
+      <div id="wket" class="ket" hidden>
+        <h2>MÁY RANG ĐÃ TRẢ LỜI</h2>
+        <p class="ket-may" id="wket-may"></p>
+        <div class="so-lieu" id="wket-so"></div>
+        <p id="wket-chip"></p>
+        <div class="xuat">
+          <div><label class="lab" for="wcom">TÊN CỔNG</label>
+            <input id="wcom" type="text" placeholder="COM?" maxlength="40" spellcheck="false"
+              autocapitalize="characters" autocomplete="off" aria-describedby="wket-nho"></div>
+          <button id="wtai" type="button" class="btn" disabled>TẢI TỆP CHO ARTISAN</button>
+        </div>
+        <p class="nho" id="wket-nho">Trình duyệt chỉ cho trang biết mã chip của cáp, không cho biết số
+        cổng COM — nên lần đầu cần bạn gõ một lần, gõ số là đủ (ví dụ <b>5</b> cho COM5). Lần sau trang
+        tự nhớ theo từng cáp và tự tải tệp.</p>
+        <p><button id="wxemcong" type="button" class="btn ma">XEM TÊN CỔNG</button>
+          <span class="nho">Chrome hiện lại danh sách cổng, số nằm trong ngoặc — ví dụ
+          &ldquo;USB-SERIAL CH340 (COM5)&rdquo;. Nhìn xong bấm Huỷ.</span></p>
+      </div>
+    </div>
+
+    <h2 style="margin-top:var(--gap-xl);font-size:clamp(16px,4.2vw,19px)">TRANG WEB LÀM ĐƯỢC TỚI ĐÂU</h2>
+    <table class="sosanh">
+      <thead><tr><th>Việc</th><th>Web</th><th>.exe</th></tr></thead>
+      <tbody>
+        <tr><td>Tìm cáp đã cắm, nhớ cáp cho lần sau</td>
+          <td class="co">có</td><td class="co">có</td></tr>
+        <tr><td>Cài driver cáp khi Windows chưa nhận</td>
+          <td class="khong">không<br><small>chỉ chỗ tải</small></td>
+          <td class="co">tự cài<br><small>kèm sẵn 4 bộ</small></td></tr>
+        <tr><td>Dò tốc độ · Modbus · nhận ra là máy nào · dò slave</td>
+          <td class="co">có</td><td class="co">có</td></tr>
+        <tr><td>Biết số cổng COM của cáp</td>
+          <td class="mot-phan">gõ một lần<br><small>sau đó tự nhớ</small></td>
+          <td class="co">tự biết</td></tr>
+        <tr><td>Tạo tệp cài đặt <code>.aset</code></td>
+          <td class="co">có</td><td class="co">có</td></tr>
+        <tr><td>Mở Artisan lên</td>
+          <td class="mot-phan">bấm đúp</td><td class="co">tự mở</td></tr>
+        <tr><td>Kiểm lại xem Artisan đã nối được chưa</td>
+          <td class="co">có</td><td class="co">có</td></tr>
+      </tbody>
+    </table>
+    <p class="dan-phu" style="margin-top:var(--gap)">Ba chỗ trình duyệt bị cấm, không phần mềm web nào
+      làm được: cài driver (cần quyền quản trị), tự chạy Artisan, và đọc số cổng COM (trình duyệt chỉ
+      cho biết mã chip của cáp). Phần còn lại trang này làm đủ.</p>
+  </section>
+
+  <!-- ── Tab 2: tải phần mềm ───────────────────────────────────────────── -->
+  <section id="panel-tai" role="tabpanel" aria-labelledby="tab-tai" hidden>
+    <p class="dan">Bản Windows làm trọn năm bước bằng <b>một nút</b>: tự cài driver cáp, tự tìm cổng,
+      tự dò Modbus, tự mở Artisan và tự kiểm tra lại. Người dùng không phải khai báo gì.</p>
+
+    <section class="canh" id="smart">
+      <h2>ĐỌC TRƯỚC KHI TẢI — WINDOWS SẼ CHẶN NẾU LÀM SAI THỨ TỰ</h2>
+      <p>Windows đánh dấu mọi tệp tải từ mạng, và dấu đó lây sang tệp bung ra từ <code>.zip</code> —
+      chính nó làm hiện màn hình cam &ldquo;Windows protected your PC&rdquo;. Làm đúng thứ tự này
+      thì <b>không có màn hình đó</b>:</p>
+      <ol class="buoc-so">
+        <li>Tải tệp <code>.zip</code> về. <b>Chưa giải nén vội.</b></li>
+        <li>Bấm <b>phải</b> vào tệp <code>.zip</code> → <b>Properties</b> → cuối thẻ <b>General</b>
+          tích ô <b>Unblock</b> (bản Việt: <b>Bỏ chặn</b>) → <b>OK</b>.</li>
+        <li>Giải nén rồi chạy <code>.exe</code>. Xong, Windows không hỏi gì.</li>
+      </ol>
+      <p><b>Lỡ giải nén trước rồi?</b> Vẫn chạy được: ở màn hình cam bấm <b>&ldquo;More info&rdquo;</b>
+      — dòng chữ nhỏ gạch chân bên trái — <i>rồi</i> nút <b>&ldquo;Run anyway&rdquo;</b> mới hiện ra.
+      Nút đó <b>không</b> có sẵn trên màn hình đầu tiên, nên nhiều người tưởng bị chặn hẳn.</p>
+      <p>Cảnh báo đó <b>không phải báo virus</b>: Microsoft Defender không phát hiện gì ở phần mềm
+      này. Nó hiện vì phần mềm chưa mua chữ ký số — Windows làm vậy với mọi phần mềm của nhà sản
+      xuất nhỏ. Muốn kiểm cho chắc:</p>
+      <ul>
+        <li>Bấm phải vào <code>.exe</code> → <b>Properties</b> → tab <b>Details</b>: phải thấy
+          <b>CONG TY TNHH CONG NGHIEP O TESLA</b> và <b>OTL Auto Artisan Connector</b>.</li>
+        <li>So mã kiểm tệp <code>.zip</code> với mã O Tesla công bố:
+          <br><code class="bam" id="sha">2D8365EB86F9CB5D760F1A6D193C7F83E849E915DC847A42D586E15D91BE4F65</code>
+          <br>Lấy mã tệp mình tải: <code>Get-FileHash .\OTL-Auto-Artisan-Connector-v1.8.zip -Algorithm SHA256</code></li>
+      </ul>
+    </section>
+
+    <a class="tai" href="OTL-Auto-Artisan-Connector-v1.8.zip" download>
+      <span>TẢI VỀ<small>Windows · 12,4 MB · bản 1.8 · đã kèm sẵn driver<br>bỏ chặn tệp .zip TRƯỚC khi giải nén (xem trên)</small></span>
+    </a>
+
+    <section class="buoc">
+      <div class="row" data-tt="xong"><div class="so">01</div><div><h2>DÒ DRIVER</h2>
+        <div class="ct">Cáp nào Windows chưa chạy được thì cài driver rồi bắt Windows nhận lại — CH340, CH9102, CP210x, PL2303, FTDI.</div></div></div>
+      <div class="row" data-tt="xong"><div class="so">02</div><div><h2>DÒ CỔNG COM</h2>
+        <div class="ct">Nhận cáp theo mã VID:PID, bỏ qua cổng Bluetooth, dò nhiều cổng cùng lúc.</div></div></div>
+      <div class="row" data-tt="xong"><div class="so">03</div><div><h2>DÒ TỐC ĐỘ · MODBUS</h2>
+        <div class="ct">48 tổ hợp, dò luôn địa chỉ slave, và tự nhận ra là máy 1 kg, 3 kg hay bản auto.</div></div></div>
+      <div class="row" data-tt="xong"><div class="so">04</div><div><h2>MỞ ARTISAN</h2>
+        <div class="ct">Tạo tệp <code>.aset</code> đúng cổng và tốc độ vừa dò, rồi mở Artisan bằng chính tệp đó.</div></div></div>
+      <div class="row" data-tt="xong"><div class="so">05</div><div><h2>KIỂM TRA LẠI</h2>
+        <div class="ct">Artisan chỉ mở cổng COM khi bắt đầu lấy mẫu, nên việc cuối cùng là bạn
+        bấm <b>ON</b> trong Artisan — không phần mềm nào bấm hộ được. App tự nhận ra lúc bạn bấm
+        xong và báo XONG, không báo bừa.</div></div></div>
+    </section>
+
+    <div class="doi">
+      <div>
+        <h2>CẦN GÌ TRƯỚC</h2>
+        <ul>
+          <li>Windows 10 hoặc 11.</li>
+          <li>Đã cài <a href="https://artisan-scope.org" target="_blank" rel="noopener">Artisan</a>.</li>
+          <li>Máy rang đang bật nguồn, cáp đã cắm vào máy tính.</li>
+          <li>Lúc cài driver, Windows hỏi quyền thì bấm <b>Có</b>.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>MÁY HỖ TRỢ</h2>
+        <ul>
+          <li>OTL 1 kg (Artisan đọc thẳng bus RS485).</li>
+          <li>OTL 3 kg bản Frecon.</li>
+          <li>OTL bản AUTO (bo điều khiển CMS).</li>
+          <li>App tự nhận ra máy nào — chỉ khi hai máy cùng cắm, hoặc hai kiểu máy đọc giống hệt
+          nhau, nó mới hỏi bạn chọn.</li>
+        </ul>
+        <h2 style="margin-top:var(--gap-l)">KHÔNG NỐI ĐƯỢC</h2>
+        <ul>
+          <li>Xem dòng chữ đỏ trên màn hình: nó nói kẹt ở khâu nào.</li>
+          <li>Bấm <b>TẢI NHẬT KÝ</b> rồi gửi tệp đó cho O Tesla.</li>
+          <li>Hai lỗi hay gặp: dây RS485 đấu ngược A/B, và cáp chưa cắm chặt.</li>
+        </ul>
+      </div>
+    </div>
+
+    <section class="canh">
+      <h2>BẢN 1.8 — ĐỌC TRƯỚC KHI DÙNG Ở QUÁN</h2>
+      <p>Bản 1.8 đã <b>kèm sẵn driver</b> cho CH340 / CH9102, CP210x, PL2303 và FTDI — máy chưa
+      nhận cáp thì phần mềm tự cài, Windows hỏi quyền thì bấm <b>Có</b>.</p>
+      <p><b>Cáp PL2303 nhái</b> thì không phần mềm nào cứu được: driver Prolific đời mới chặn thẳng,
+      Windows báo &ldquo;mã 10&rdquo;. Đổi sang cáp CH340 hoặc CP2102.</p>
+      <p><b>Mới ở bản 1.8 — Artisan 4.x.</b> Tệp cài đặt phần mềm tạo ra đã tự mang sẵn thiết lập
+      đúng cho Artisan 4: <b>hiện đủ bốn đường ET · BT · RoR ET · RoR BT</b> và làm mượt gấp 5 lần
+      mức mặc định. Bản 1.7 trở về trước, mở trên Artisan 4 có máy chỉ hiện được một đường nhiệt,
+      các ô còn lại đứng ở 0.0 — <b>không phải hỏng cáp hay hỏng máy</b>, mà do Artisan 4 bỏ khoảng
+      nghỉ giữa hai lệnh và không còn tự hỏi lại khi rớt một lệnh. Bản 1.8 bật lại phần hỏi lại đó,
+      khách <b>không phải chỉnh gì trong Artisan</b>.</p>
+      <p>Ba kiểu máy đã kiểm bằng bus giả; máy bản auto đã chạy thử trên phần cứng thật.
+      Lần đầu dùng ở xưởng, nếu có gì lệch thì bấm TẢI NHẬT KÝ và gửi tệp đó cho O Tesla.</p>
+    </section>
+  </section>
+
+  <!-- ── Tab 3: OTL WiFi Link — máy rang có module WiFi ────────────────── -->
+  <section id="panel-wifi" role="tabpanel" aria-labelledby="tab-wifi" hidden>
+    <p class="dan">Máy rang có gắn <b>module WiFi</b> thì không cần dây: phần mềm <b>OTL WiFi Link</b>
+      tự tìm module, cài module đúng chuẩn O Tesla, đưa module vào WiFi của quán, đọc thử nhiệt độ
+      máy rang rồi tạo sẵn tệp cài đặt cho Artisan.</p>
+
+    <section class="canh" id="smart-wifi">
+      <h2>ĐỌC TRƯỚC KHI TẢI</h2>
+      <ol class="buoc-so">
+        <li>Tải tệp <code>.zip</code> về. <b>Chưa giải nén vội.</b></li>
+        <li>Windows: bấm <b>phải</b> vào tệp <code>.zip</code> → <b>Properties</b> → tích ô
+          <b>Unblock</b> (<b>Bỏ chặn</b>) → <b>OK</b>, rồi mới giải nén — như vậy Windows không hiện
+          màn hình cam &ldquo;Windows protected your PC&rdquo;. Lỡ hiện thì bấm <b>&ldquo;More
+          info&rdquo;</b> rồi <b>&ldquo;Run anyway&rdquo;</b>.</li>
+        <li>Windows chạy <code>Windows\OTL WiFi Link.exe</code>. macOS chạy
+          <code>macOS/OTL WiFi Link.command</code> (cần Python 3; máy hỏi quyền <b>Mạng cục bộ</b> thì
+          bấm <b>Cho phép</b>).</li>
+        <li>So mã kiểm tệp <code>.zip</code> với mã O Tesla công bố:
+          <br><code class="bam" id="sha-wifi">6F1176155F1F2B807EA1182ED46B7D1D305702123F84056F30217C3314F86BD3</code>
+          <br>Windows: <code>Get-FileHash .\OTL-WiFi-Link-v1.6.zip -Algorithm SHA256</code>
+          · macOS: <code>shasum -a 256 OTL-WiFi-Link-v1.6.zip</code></li>
+      </ol>
+    </section>
+
+    <a class="tai2" id="tai-wifi" href="OTL-WiFi-Link-v1.6.zip" download>
+      <span>TẢI OTL WIFI LINK<small>Windows + macOS · 15,3 MB · bản 1.6 · kèm hướng dẫn PDF tiếng Việt, English, Français</small></span>
+    </a>
+
+    <section class="buoc">
+      <div class="row" data-tt="xong"><div class="so">01</div><div><h2>TÌM MODULE</h2>
+        <div class="ct">Tìm module WiFi của máy rang trên mạng của quán. Module mới, chưa cài, thì
+        tự nhận ra WiFi riêng mà module phát ra.</div></div></div>
+      <div class="row" data-tt="xong"><div class="so">02</div><div><h2>CÀI MODULE</h2>
+        <div class="ct">Máy tính nối tạm vào WiFi của module, cài đúng chuẩn O Tesla, dò tốc độ
+        truyền cho khớp máy rang, rồi đưa module vào WiFi máy tính đang dùng. Lúc này máy tính
+        <b>mất Internet khoảng 2–4 phút</b> — bình thường, xong tự nối lại.</div></div></div>
+      <div class="row" data-tt="xong"><div class="so">03</div><div><h2>ĐỌC THỬ MÁY RANG</h2>
+        <div class="ct">Đọc BT và ET qua WiFi để chắc chắn đường truyền đã thông. Bản 1.6 hỏi lại
+        nhiều lượt trước khi kết luận &ldquo;không trả lời&rdquo; — module vừa khởi động lại hay
+        bỏ lỡ lượt hỏi đầu.</div></div></div>
+      <div class="row" data-tt="xong"><div class="so">04</div><div><h2>NỐI ARTISAN</h2>
+        <div class="ct"><b>Windows, mới ở bản 1.6:</b> Artisan đã cài sẵn thì bấm <b>Nối Artisan
+        trên máy này</b> — phần mềm đóng Artisan, trỏ sang module rồi mở lại; <b>mọi cài đặt khác
+        giữ nguyên</b>. Hoặc dùng tệp <code>.aset</code> đầy đủ: Windows bấm đúp tệp là Artisan tự
+        nạp; macOS chọn <b>Config → Mode → Expert</b> rồi <b>Help → Load Settings…</b>.</div></div></div>
+      <div class="row" data-tt="xong"><div class="so">05</div><div><h2>BẤM ON TRONG ARTISAN</h2>
+        <div class="ct">Artisan chỉ bắt đầu đọc khi bạn bấm <b>ON</b>. Thấy BT / ET chạy là xong.</div></div></div>
+    </section>
+
+    <div class="doi">
+      <div>
+        <h2>CẦN GÌ TRƯỚC</h2>
+        <ul>
+          <li>Windows 10 / 11 hoặc macOS, máy tính có WiFi.</li>
+          <li>Đã cài <a href="https://artisan-scope.org" target="_blank" rel="noopener">Artisan</a>.</li>
+          <li>Máy rang đang bật nguồn, module WiFi đã gắn trên máy.</li>
+          <li>Biết mật khẩu WiFi của quán (phần mềm tự đọc được thì không hỏi).</li>
+        </ul>
+      </div>
+      <div>
+        <h2>KHÔNG NỐI ĐƯỢC</h2>
+        <ul>
+          <li>Máy rang không trả lời: kiểm dây module cắm đúng <b>cổng nối máy tính (cổng Artisan)</b>
+          trên tủ điện, <b>công tắc chọn cổng Artisan</b> gạt đúng phía cổng đó, và hai dây
+          <b>A/B</b> không đấu ngược.</li>
+          <li>Nên giữ cố định địa chỉ của module trong router (phần mềm hiện sẵn địa chỉ và mã MAC)
+          — router cấp địa chỉ khác thì Artisan mất kết nối.</li>
+          <li>Bấm <b>Xuất nhật ký</b> trong phần mềm rồi gửi tệp <code>.txt</code> đó cho O Tesla.</li>
+          <li>Module đã cài sai lâu ngày: giữ nút Reload trên module 3–5 giây, module về như mới,
+          rồi mở lại phần mềm.</li>
+          <li>Đặt máy tính gần máy rang khi cài lần đầu.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="vitrine">
+  <div class="vitrine-in">
+    <figure class="anh">
+      <img src="may-rang.jpg" alt="Máy rang cà phê O Tesla" width="740" height="1150" loading="lazy">
+      <figcaption>MÁY RANG O TESLA</figcaption>
+    </figure>
+    <div class="cty">
+      <img class="mark-dao" alt="" src="data:image/png;base64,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">
+      <h2>CÔNG TY TNHH CÔNG NGHIỆP O TESLA</h2>
+      <p class="cty-en">O Tesla Industry Co., Ltd</p>
+      <dl>
+        <dt>VĂN PHÒNG</dt><dd>44 Đường N5, KP. Tân Phước, P. Tân Đông Hiệp, TP. HCM</dd>
+        <dt>NHÀ MÁY</dt><dd>398/33 ĐT743B, KP Đông Thành, P. Tân Đông Hiệp, TP. HCM</dd>
+        <dt>ĐIỆN THOẠI</dt><dd><a href="tel:+84936198938">0936 198 938</a> <span class="im">· +84 936 198 938</span></dd>
+        <dt>WHATSAPP</dt><dd><a href="https://wa.me/84936198938" target="_blank" rel="noopener">+84 936 198 938</a></dd>
+        <dt>EMAIL</dt><dd><a href="mailto:otlpro.com@gmail.com">otlpro.com@gmail.com</a></dd>
+        <dt>TRANG WEB</dt><dd><a href="https://otlpro.com" target="_blank" rel="noopener">otlpro.com</a></dd>
+      </dl>
+      <div class="cty-chan"><span>O TESLA</span><span>v1.8</span></div>
+    </div>
+  </div>
+</footer>
+<script src="do-web.js"></script>
+</body>
+</html>

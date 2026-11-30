@@ -1,6 +1,9 @@
 // OTL WiFi Link — logic trang (gọi máy chủ 127.0.0.1 của otl_wifi_link.py).
 "use strict";
 // ─────────────────────────────── Trạng thái ───────────────────────────────
+// ?te=pure: xem bản ĐÚNG bộ style teenage engineering (đen tuyền, nút đen, chữ nét tóc 13px) để so với bản
+// đã chỉnh theo luật OTL ("bỏ màu đen", "xám và đỏ là chủ đạo") — xem đầu otl_wifi_link_te.css.
+if (new URLSearchParams(location.search).get("te") === "pure") document.documentElement.dataset.te = "pure";
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const store = {
@@ -33,7 +36,8 @@ function errText(e){
 async function api(path, body){
   let r;
   try {
-    r = await fetch(path, body === undefined ? { cache: "no-store" } :
+    // GET cũng gửi X-OTL: header riêng làm trang web lạ không gọi được máy chủ này (bị chặn ngay ở bước preflight).
+    r = await fetch(path, body === undefined ? { cache: "no-store", headers: { "X-OTL": "1" } } :
       { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", "X-OTL": "1" }, body: JSON.stringify(body) });
   } catch {
     serverDown(); throw new UiErr("net", { msg: "127.0.0.1" });
@@ -43,7 +47,14 @@ async function api(path, body){
   return j.data;
 }
 function serverDown(){ $("#down").classList.add("on"); }
-setInterval(() => { fetch("/api/ping", { cache: "no-store" }).catch(serverDown); }, 20000);
+async function ping(){
+  // Số bản lấy từ máy chủ: gõ tay vào HTML thì mỗi lần lên bản lại quên sửa (bản 1.5 từng ghi nhầm v1.4).
+  try { const d = await (await fetch("/api/ping", { cache: "no-store" })).json();
+        if (d.ver) $("#co-ver").textContent = `OTL WiFi Link · v${d.ver}`; }
+  catch { serverDown(); }
+}
+ping();
+setInterval(ping, 20000);
 
 // ─────────────────────────────── Thông báo nổi ───────────────────────────────
 function toast(msg, kind = "ok"){
@@ -169,6 +180,10 @@ function renderSel(){
   $("#a-host").textContent = S.sel.ip;
   $("#a-port").textContent = i ? netpPort() : "8899";
   $("#a-dev").textContent = devId();
+  // Kiểu máy chỉ hiện sau khi đọc thử thành công — trước đó app chưa biết máy này đấu kiểu nào
+  const kindRow = $("#a-kind-row"), kind = S.test ? machKind() : null;
+  kindRow.hidden = !kind;
+  if (kind) $("#a-kind").textContent = t("mach." + kind);
   renderAuto(); renderGuide(); renderTech();
   // dải nhãn trạng thái
   if (!i) {
@@ -363,6 +378,7 @@ async function applyNow(){
 
 // ─────────────────────────────── Tự động kiểm & sửa ───────────────────────────────
 const devId = () => S.test?.id || 1;
+const machKind = () => S.test?.kind || S.auto?.result?.kind || "otl";
 const curBaud = () => { const b = parseInt((S.info?.uart || "").split(",")[0], 10); return isNaN(b) ? "—" : b; };
 const AU_GOOD = ["found"], AU_BAD = ["no_reply", "lost", "error"];
 const stdNames = (items) => (Array.isArray(items) ? items : String(items || "").split(",")).filter(Boolean).map(k => t("std." + k)).join(", ");
@@ -448,10 +464,49 @@ function renderGuide(){
   if (!S.sel) return;
   $("#g-s3").textContent = t("g.s3", { ip: S.sel.ip, port: netpPort(), id: devId() });
   const dl = $("#aset-dl");
-  dl.href = `/api/aset?ip=${encodeURIComponent(S.sel.ip)}&port=${encodeURIComponent(netpPort())}&id=${devId()}&` + new URLSearchParams(asetVal());
+  dl.href = `/api/aset?ip=${encodeURIComponent(S.sel.ip)}&port=${encodeURIComponent(netpPort())}&id=${devId()}&kind=${machKind()}&` + new URLSearchParams(asetVal());
   renderAsetOpts();
   dl.setAttribute("download", `OTL-Artisan-${S.sel.ip}.aset`);
+  renderArtisan();
 }
+
+// ─────────────── Nối Artisan đang cài sẵn (Windows, bản 1.6): chỉ đổi đường nối, giữ mọi cài đặt khác ───────────────
+// Hỏi máy chủ tối đa 5 s một lần (máy chủ phải chạy tasklist/netstat), hoặc ngay khi đổi module.
+let artAt = 0, artFor = "";
+async function renderArtisan(force){
+  const box = $("#art-noi"); if (!box || !S.sel) return;
+  const forKey = S.sel.ip + ":" + netpPort();
+  if (!force && forKey === artFor && Date.now() - artAt < 5000) { paintArtisan(); return; }
+  artAt = Date.now(); artFor = forKey;
+  try { S.art = await api("/api/artisan"); } catch { S.art = null; }
+  paintArtisan();
+}
+function paintArtisan(){
+  const box = $("#art-noi"), st = S.art;
+  if (!box || !S.sel) return;
+  box.hidden = !st || st.why === "os" || st.why === "err";
+  if (box.hidden) return;
+  const da = st.tcp && st.host === S.sel.ip && +st.port === +netpPort();
+  const key = !st.can ? "an.none" : da ? "an.already" : st.sampling ? "an.on" : st.running ? "an.lead_run" : "an.lead";
+  $("#art-lead").textContent = t(key, { ip: S.sel.ip, port: netpPort() });
+  const b = $("#art-btn");
+  b.hidden = !st.can || da;
+  b.disabled = !!st.sampling;
+  const res = $("#art-res");                 // kết quả lần bấm trước viết bằng tiếng cũ ⇒ đổi tiếng thì xoá
+  if (res.dataset.lang && res.dataset.lang !== S.lang) { res.textContent = ""; delete res.dataset.lang; }
+}
+$("#art-btn").addEventListener("click", async () => {
+  const b = $("#art-btn"), res = $("#art-res");
+  b.disabled = true; res.style.color = ""; res.textContent = t("an.working"); res.dataset.lang = S.lang;
+  try {
+    const r = await api("/api/artisan", { ip: S.sel.ip, port: netpPort() });
+    res.textContent = t("an.ok", r); toast(t("an.ok", r));
+  } catch (e) {
+    res.style.color = "var(--red)"; res.textContent = errText(e); M.shake(b);
+  }
+  b.disabled = false;
+  renderArtisan(true);
+});
 // Artisan [Modbus]: type 3 = TCP (đếm 450 tệp .aset thật 19/10/2026: tệp dùng IP đều type=3), host, port, inputNdeviceId.
 function patchAset(text, ip, port, id){
   const nl = text.includes("\r\n") ? "\r\n" : "\n";
@@ -542,13 +597,18 @@ function setAset(k, v){
 }
 
 // ─────────────────────────────── Hỗ trợ từ xa + kỹ thuật viên ───────────────────────────────
+function saveLog(){
+  // Tệp do máy chủ dựng (tên tệp theo Content-Disposition) — trình duyệt tự đặt vào thư mục Tải về.
+  const a = Object.assign(document.createElement("a"), { href: "/api/log?ip=" + encodeURIComponent(S.sel?.ip || "") });
+  a.setAttribute("download", "");
+  document.body.append(a); a.click(); a.remove();
+  toast(t("rs.saved"));
+  M.run($("#diag-save svg"), [{ transform: "translateY(0)" }, { transform: "translateY(5px)" }, { transform: "translateY(0)" }], { spring: "soft" });
+}
 async function diag(save){
+  if (save) return saveLog();
   let d;
   try { d = await api("/api/diag?ip=" + encodeURIComponent(S.sel?.ip || "")); } catch (e) { toast(errText(e), "err"); return; }
-  if (save) {
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([d.text], { type: "text/plain" })), download: "OTL-WiFi-Link-diagnostics.txt" });
-    document.body.append(a); a.click(); a.remove(); M.run($("#diag-save svg"), [{ transform: "translateY(0)" }, { transform: "translateY(5px)" }, { transform: "translateY(0)" }], { spring: "soft" }); return;
-  }
   try { await navigator.clipboard.writeText(d.text); } catch { const x = Object.assign(document.createElement("textarea"), { value: d.text }); document.body.append(x); x.select(); document.execCommand("copy"); x.remove(); }
   M.pop($("#diag-copy svg")); toast(t("rs.copied"));
 }
@@ -738,7 +798,8 @@ function renderSetup(){
     key = "res" + JSON.stringify(r) + S.lang;
     h = `<div class="au-title">${esc(t("su.title"))}</div><ol class="au-log">${a.log.map(e => logLi(e).outerHTML).join("")}</ol>`;
     h += r.ok ? `<div class="au-res">${tickSvg}<span>${esc(t(r.mode === "STA" ? "su.done_sta" : "su.done_ap", r))}</span></div>`
-              : `<div class="au-res fail">${esc(t(r.reason === "sta_lost" ? "su.fail_sta" : r.reason === "pc_join" ? "err.pc_join" : "su.fail", { ssid: r.ssid || "" }))}</div>`;
+                + (r.mode === "STA" && r.mac ? `<p class="helper" style="margin-top:8px">${esc(t("au.ipfix", { ip: r.ip, mac: r.mac }))}</p>` : "")
+              : `<div class="au-res fail">${esc(t(r.reason === "sta_lost" ? "su.fail_sta" : r.reason === "pc_join" ? "err.pc_join" : r.reason === "not_found" ? "au.done_fail" : "su.fail", { ssid: r.ssid || "" }))}</div>`;
     h += `<div class="su-row">${r.ok ? "" : `<button class="btn" type="button" data-su="again">${esc(t("su.again"))}</button><button class="btn ghost" type="button" data-su="diag">${esc(t("rs.copy"))}</button>`}
           <button class="btn ghost" type="button" data-su="close">${esc(t("su.close"))}</button></div>`;
   } else if (S.nearLooking && !S.near) {

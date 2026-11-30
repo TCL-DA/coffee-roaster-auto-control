@@ -474,3 +474,8 @@ details.help summary svg, .h-faq summary svg{ transition:transform var(--spring-
   #quit span{ display:none; }
 }
 @media (max-width:440px){ .top h1{ display:none; } }
+
+/* 1.6 — khối Nối Artisan đang cài sẵn (Windows) trong bước 2 hướng dẫn */
+.art-noi{ margin:6px 0 14px; }
+.art-noi > p{ margin:0 0 8px; }
+.art-noi .aset-ok{ margin-top:8px; }

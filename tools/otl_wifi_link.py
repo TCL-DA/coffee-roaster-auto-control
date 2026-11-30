@@ -10,10 +10,11 @@ macOS: "OTL WiFi Link.command" + thư mục app/ (otl_wifi_link.py/.html/.css/.j
 Trình duyệt không gửi được UDP nên dò tìm + lệnh AT chạy ở đây; trang HTML chỉ là giao diện.
 Máy chủ chỉ nghe 127.0.0.1; lệnh ghi phải có header X-OTL (trang web lạ không gọi được).
 
-Giao thức (đo trên module 7.04T.18 ngày 19/10/2026):
-  · Dò:     gửi 'www.usr.cn' UDP cổng 48899 (broadcast) → '<ip>,<mac>,<mid>'
+Giao thức (đo trên module 7.04T.18 ngày 19/10/2026; dòng m2 theo tài liệu hãng 28/10/2026):
+  · Dò:     chuỗi dò UDP cổng 48899 (broadcast) → '<ip>,<mac>,<mid>' — xem VENDORS, bắn CẢ HAI chuỗi
   · AT:     gửi '+ok' rồi 'AT+XXX\\r' cùng cổng       → '+ok=...\\r\\n\\r\\n' hoặc '+ERR=n'
-  · Modbus: TCP server 8899, module tự đổi Modbus TCP ↔ RTU cho board (ID 1, ô 0 = BT, ô 1 = ET, ×10).
+  · Modbus: TCP server 8899, module tự đổi Modbus TCP ↔ RTU cho máy rang — xem MACHINES (hai kiểu máy).
+Nhật ký: mọi việc ghi vào otl_wifi_log để khách xuất tệp .txt gửi O Tesla tìm lỗi từ xa (xem /api/log).
 """
 import base64
 import ipaddress
@@ -34,13 +35,26 @@ import webbrowser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python3 -I bỏ thư mục script ⇒ thêm lại TRƯỚC khi nạp module riêng
 import otl_aset  # noqa: E402
+import otl_wifi_artisan  # noqa: E402
+import otl_wifi_log as wlog  # noqa: E402
 import otl_wifi_vault  # noqa: E402
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 DISCOVER_PORT = 48899
-DISCOVER_MSG = b"www.usr.cn"
+
+# ── Hai dòng module wifi O Tesla đang dùng ──────────────────────────────────
+# Dòng m2 chạy ĐÚNG phần mềm của dòng m1 (hãng sau mua lõi của hãng trước): cùng bộ lệnh AT, cùng IP gốc
+# 10.10.100.254, cùng cổng dò 48899. Tài liệu m2 bị thay chữ máy móc — còn sót chuỗi hex 7777772E7573722E636E
+# giải ra đúng chuỗi dò của m1 ⇒ chuỗi dò ghi trong tài liệu m2 KHÔNG đáng tin. Vì vậy mỗi lần dò bắn CẢ HAI
+# chuỗi; module đáp chuỗi nào thì ghi chuỗi đó vào nhật ký (mã 'scan.hit') — chạy thật rồi là biết chắc.
+# Mã m1 / m2 dùng THAY tên hãng: tệp nhật ký nằm trong tay khách, không được lộ tên đối tác.
+VENDORS = ({"id": "m1", "key": b"www.usr.cn", "ap": r"^USR-", "oui": ("D4:AD:20",)},
+           {"id": "m2", "key": b"www.waveshare.com", "ap": r"^RS485[ _-]?TO[ _-]?WIFI", "oui": ()})
+DISCOVER_KEYS = tuple((v["key"], v["id"]) for v in VENDORS)
+DISCOVER_MSG = VENDORS[0]["key"]     # chuỗi mở phiên AT: module nào cũng nhận chuỗi của m1 (chung phần mềm lõi)
+FACTORY_AP = re.compile("|".join("(?:%s)" % v["ap"] for v in VENDORS), re.I)   # tên wifi module mới / vừa reset
 AT_QUIT = b"AT+Q\r"                  # thoát chế độ lệnh — phiên AT bỏ dở làm module KHÔNG trả lời dò (đo 19/10/2026)
 AP_DEFAULT_IP = "10.10.100.254"      # IP module khi tự phát wifi
 MODBUS_PORT = 8899
@@ -50,19 +64,38 @@ WIN_CHROME = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
               os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe")]
 TXN_ID = 0x4F54                      # mã giao dịch Modbus TCP riêng — lọc trả lời giữa luồng của máy khác
 SWEEP_TIMEOUT = 0.4                  # giây chờ mỗi IP khi quét dự phòng cổng 8899
-MODULE_OUI = "D4:AD:20"              # 3 byte đầu MAC module wifi đang dùng
+# OUI đã biết chỉ dùng để BẮN THÊM gói dò thẳng tới IP đó (gói phát rộng hay rơi trên wifi). Dòng m2 chưa đo
+# được OUI ⇒ học lúc chạy: module tìm ra bằng cách khác thì nhớ OUI của nó cho những lần dò sau trong phiên.
+MODULE_OUIS = {o for v in VENDORS for o in v["oui"]}
 STATIC = {"/app.css": ("otl_wifi_link.css", "text/css; charset=utf-8"),
+          "/te.css": ("otl_wifi_link_te.css", "text/css; charset=utf-8"),
           "/i18n.js": ("otl_wifi_i18n.js", "text/javascript; charset=utf-8"),
           "/app.js": ("otl_wifi_link.js", "text/javascript; charset=utf-8"),
           "/motion.js": ("otl_wifi_motion.js", "text/javascript; charset=utf-8"),
           "/guide.js": ("otl_wifi_guide.js", "text/javascript; charset=utf-8"),
           "/guide.pdf": ("Huong-dan_User-guide.pdf", "application/pdf"),
           "/guide-fr.pdf": ("Guide-utilisateur.pdf", "application/pdf")}
-VERSION = "1.4"
+VERSION = "1.6"
 BAUDS = (57600, 9600, 38400, 19200, 115200)   # thứ tự tự dò: tốc độ máy OTL hay dùng trước
 TECH_BAUDS = (4800, 9600, 19200, 38400, 57600, 115200)
 PROBE_IDS = (1, 2, 3, 4, 5)          # ID Modbus thử khi đọc (cài trên HMI máy, thường là 1)
 PROBE_TIMEOUT = 0.8                  # giây chờ mỗi ID
+
+# ── Hai kiểu máy rang mà Artisan đọc qua module ─────────────────────────────
+# "otl": board CMS của O Tesla — MỘT slave trả BT ở ô 0 và ET ở ô 1 của cùng một lệnh đọc.
+# "bus": Artisan đọc THẲNG bus RS485, không có board ở giữa — bộ đo nhiệt rời: BT = slave 1 ô 4096,
+#        ET = slave 2 ô 4096 (máy 1 kg; các nút gas/gió ghi thẳng biến tần slave 4 và 5).
+#        Tệp .aset của hai kiểu khác hẳn nhau nên phải nhận ra kiểu máy rồi mới sinh tệp đúng.
+# "esp32": cổng nối ESP32 tự viết — ESP32 đọc bo mạch chính rồi đăng lại ở slave 1, ô 0 = BT và ô 2 = ET,
+#          cổng 502. Nó TỰ PHÁT WIFI ("OTL-06 Auto", IP cố định 192.168.4.1) nên không có gì để dò và cũng
+#          không nhận lệnh AT nào — chỉ việc thử đọc thẳng. Bản đồ lấy từ mã nguồn firmware, đo 28/10/2026.
+MACH_OTL, MACH_BUS, MACH_ESP32 = "otl", "bus", "esp32"
+ESP32_AP = "OTL-06 Auto"
+ESP32_IP, ESP32_PORT = "192.168.4.1", 502
+ESP32_BT_REG, ESP32_ET_REG = 0, 2
+BUS_REG = 4096                       # ô nhiệt độ của bộ đo nhiệt rời (0x1000)
+BUS_BT_ID, BUS_ET_ID = 1, 2
+TEMP_OK = (-20.0, 700.0)             # khoảng °C coi là số đo thật — lọc trường hợp đọc trúng thanh ghi khác
 PUBLIC_KEY_HEX = "22adb18a126b1dfea89ac2894db13bc30d4405c3da145d6b9ba6c4d2d018dfc1"   # = license_otl.py, chỉ KIỂM
 TECH_PREFIX = b"OTL-WIFI-TECH:"
 TECH_CHALLENGE_SEC = 1800            # mã thử sống 30 phút
@@ -71,6 +104,10 @@ AT_TRIES = 4                         # số lần hỏi lại khi module không 
 
 INFO_CMDS = ["AT+VER", "AT+WMODE", "AT+NETP", "AT+WANN", "AT+LANN", "AT+UART",
              "AT+WSSSID", "AT+WSKEY", "AT+WAP", "AT+WAKEY", "AT+TMODE", "AT+WSLK"]
+# Hỏi hai lệnh này thì module TRẢ VỀ NGUYÊN MẬT KHẨU wifi ('+ok=WPA2PSK,AES,<mật khẩu>'). Nhật ký của khách
+# gửi qua Zalo nên tuyệt đối không được chép câu trả lời đó — che theo TÊN LỆNH, vì nhìn riêng câu trả lời thì
+# không phân biệt nổi với câu trả lời vô hại của AT+UART ('+ok=9600,8,1,None,NFC').
+SECRET_CMDS = ("AT+WSKEY", "AT+WAKEY")
 SET_WAIT = 2.5                       # lệnh ghi (có '=') ghi bộ nhớ, trả chậm — chờ ít thì câu trả lời rơi sang lệnh sau
 AT_REPLY = re.compile(r"\+(?:ok|ERR)[^\r\n]*")
 
@@ -150,12 +187,15 @@ def _port_open(ip, port=MODBUS_PORT):
         return False
 
 
-def _is_usr_web(ip):
-    """Trang cài đặt module USR đòi đăng nhập với realm 'USR_module' — dấu nhận chắc chắn, không cần mật khẩu."""
+def _is_module_web(ip):
+    """Trang cài đặt của module đòi đăng nhập (HTTP 401). Chỉ hỏi những IP ĐÃ mở cổng 8899 nên 401 ở đó gần như
+    chắc chắn là module — không soi tên hãng trong realm nữa vì mỗi dòng module ghi một realm khác."""
     try:
         urllib.request.urlopen(f"http://{ip}/", timeout=1.5)
     except urllib.error.HTTPError as e:
-        return e.code == 401 and "USR" in (e.headers.get("WWW-Authenticate") or "")
+        realm = (e.headers.get("WWW-Authenticate") or "")[:60]
+        wlog.log("scan.web", ip=ip, code=e.code, realm=realm)       # realm thật ghi lại để lần sau nhận nhanh hơn
+        return e.code == 401
     except OSError:
         return False
     return False
@@ -186,9 +226,19 @@ def sweep_tcp():
     hosts = [f"{p}.{i}" for p in _local_prefixes() for i in range(1, 255)]
     with ThreadPoolExecutor(max_workers=96) as ex:
         opened = [ip for ip, ok in zip(hosts, ex.map(_port_open, hosts)) if ok]
-        usr = [ip for ip, ok in zip(opened, ex.map(_is_usr_web, opened)) if ok]
+        usr = [ip for ip, ok in zip(opened, ex.map(_is_module_web, opened)) if ok]
     macs = _arp_macs()
-    return [{"ip": ip, "mac": macs.get(ip, ""), "via": "tcp"} for ip in usr]
+    wlog.log("scan.tcp", nets=len(_local_prefixes()), open8899=len(opened), modules=len(usr))
+    return [_learn({"ip": ip, "mac": macs.get(ip, ""), "via": "tcp"}) for ip in usr]
+
+
+def _learn(mod):
+    """Nhớ OUI của module vừa tìm ra để lần dò sau bắn gói thẳng tới nó (nhanh hơn, không phụ thuộc gói phát rộng)."""
+    oui = (mod.get("mac") or "")[:8].upper()
+    if len(oui) == 8 and oui not in MODULE_OUIS:
+        MODULE_OUIS.add(oui)
+        wlog.log("scan.oui", oui=oui)
+    return mod
 
 
 _udp_sent = {"any": True}             # lần dò gần nhất có gửi được gói UDP nào không
@@ -206,7 +256,39 @@ def scan(wait=1.5):
     return found
 
 
+def _blast(sock, key, dsts):
+    """Bắn một chuỗi dò tới mọi đích. Trả (số gói gửi được, câu lỗi cuối nếu có)."""
+    sent, fail = 0, ""
+    for dst in dsts:
+        try:
+            sock.sendto(key, (dst, DISCOVER_PORT))
+            sent += 1
+            _udp_sent["any"] = True
+        except OSError as e:
+            fail = str(e)[:60]          # mạng không tới được — bỏ qua địa chỉ đó
+    return sent, fail
+
+
+def _collect(sock, found, kid, until):
+    """Gom trả lời '<ip>,<mac>,<mid>' tới mốc `until`. Ghi luôn chuỗi dò nào đã moi được module ra."""
+    while time.time() < until:
+        try:
+            data, addr = sock.recvfrom(512)
+        except socket.timeout:
+            continue
+        parts = data.decode("ascii", "replace").split(",")
+        if len(parts) >= 2 and parts[0] == addr[0]:
+            mac = parts[1].upper()
+            found[mac] = _learn({"ip": addr[0], "mac": ":".join(mac[i:i + 2] for i in range(0, len(mac), 2)),
+                                 "via": "udp", "key": kid})
+            wlog.log("scan.hit", ip=addr[0], mac=found[mac]["mac"], key=kid,
+                     mid=parts[2][:16] if len(parts) > 2 else None)
+
+
 def scan_udp(wait=1.5):
+    """Dò module trên mạng. Hai dòng module dùng hai chuỗi dò khác nhau và chưa chắc chuỗi nào đúng (xem VENDORS)
+    ⇒ bắn LẦN LƯỢT từng chuỗi chứ không bắn chồng: chuỗi nào moi được module ra thì biết chắc, ghi vào nhật ký.
+    Chuỗi của dòng m1 bắn trước vì toàn bộ máy đã giao khách đều dùng dòng đó."""
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     sock.settimeout(0.2)
@@ -215,24 +297,18 @@ def scan_udp(wait=1.5):
         sock.bind(("", 0))
         # KHÔNG phát rộng AT+Q: nhiều gói AT+Q dồn rồi mới dò thì module im (đo 19/10/2026). Module kẹt phiên lệnh
         # vẫn được quét TCP tìm ra; at_session gửi AT+Q THẲNG tới IP để gỡ kẹt.
-        known = [ip for ip, mac in _arp_macs().items() if mac.startswith(MODULE_OUI)]
+        known = [ip for ip, mac in _arp_macs().items() if any(mac.startswith(o) for o in MODULE_OUIS)]
         _udp_sent["any"] = False
-        for dst in _local_broadcasts() + known:     # gói phát rộng hay rơi trên wifi ⇒ thêm gói thẳng tới IP đã biết
-            try:
-                sock.sendto(DISCOVER_MSG, (dst, DISCOVER_PORT))
-                _udp_sent["any"] = True
-            except OSError:
-                pass                    # mạng không tới được — bỏ qua địa chỉ đó
-        end = time.time() + wait
-        while time.time() < end:
-            try:
-                data, addr = sock.recvfrom(512)
-            except socket.timeout:
-                continue
-            parts = data.decode("ascii", "replace").split(",")
-            if len(parts) >= 2 and parts[0] == addr[0]:
-                mac = parts[1].upper()
-                found[mac] = {"ip": addr[0], "mac": ":".join(mac[i:i + 2] for i in range(0, len(mac), 2)), "via": "udp"}
+        dsts = _local_broadcasts() + known
+        share = max(0.5, wait / len(DISCOVER_KEYS))     # chia đều thời gian chờ cho từng chuỗi
+        for i, (key, kid) in enumerate(DISCOVER_KEYS):
+            sent, fail = _blast(sock, key, dsts)
+            wlog.log("scan.udp", key=kid, dst=len(dsts), sent=sent, err=fail or None)
+            _collect(sock, found, kid, time.time() + share)
+            if found:                   # chuỗi này đã ra module — khỏi thử chuỗi sau cho nhanh
+                break
+            if i + 1 < len(DISCOVER_KEYS):
+                wlog.log("scan.none", key=kid)
     finally:
         sock.close()
     return sorted(found.values(), key=lambda m: m["ip"])
@@ -260,7 +336,9 @@ def at_session(ip, cmds, wait=1.0, raw=False):
             _drain(sock, 0.3)
             if _xfer(sock, ip, DISCOVER_MSG, 2.0):      # module đáp dò sau ~0,6 s
                 break
+            wlog.log("at.retry", ip=ip)
         else:
+            wlog.log("at.dead", ip=ip, tries=AT_TRIES)
             raise UiError("no_reply", ip=ip)
         _drain(sock, 0.6)                   # trả lời dò trùng / đến muộn không được lọt vào lệnh đầu
         sock.sendto(b"+ok", (ip, DISCOVER_PORT))
@@ -274,7 +352,9 @@ def at_session(ip, cmds, wait=1.0, raw=False):
                 out.append((cmd, text))
                 continue
             found = AT_REPLY.findall(text)
-            out.append((cmd, found[-1] if found else ""))
+            reply = found[-1] if found else ""
+            wlog.log("at.cmd", ip=ip, cmd=cmd, reply=_safe_reply(cmd, reply))
+            out.append((cmd, reply))
         return out
     finally:
         try:
@@ -282,6 +362,17 @@ def at_session(ip, cmds, wait=1.0, raw=False):
         except OSError:
             pass
         sock.close()
+
+
+def _safe_reply(cmd, reply):
+    """Câu trả lời đưa vào nhật ký. Lệnh hỏi mật khẩu thì chỉ giữ hai tham số đầu (kiểu mã hoá) — đủ để chẩn
+    đoán, không lộ mật khẩu wifi của khách."""
+    if not reply:
+        return "(im lặng)"
+    parts = reply.split(",")
+    if cmd.split("=")[0].upper() in SECRET_CMDS and reply.startswith("+ok=") and len(parts) > 2:
+        return ",".join(parts[:2]) + ",***"
+    return reply
 
 
 def _val(reply):
@@ -323,7 +414,7 @@ def std_issues(info):
         out.append("netp")
     if (info.get("uart") or "").split(",")[1:5] != STD_UART_FMT:
         out.append("uart_fmt")
-    if (info.get("mode") or "").upper() in ("AP", "APSTA") and (info.get("ap_ssid") or "").upper().startswith("USR"):
+    if (info.get("mode") or "").upper() in ("AP", "APSTA") and FACTORY_AP.match(info.get("ap_ssid") or ""):
         out.append("ap_name")
     return out
 
@@ -357,20 +448,105 @@ def _modbus_req(sock, uid, addr, count, timeout):
             return list(struct.unpack(f">{count}h", buf[i + len(ok):i + len(ok) + 2 * count]))
         j = buf.find(exc)
         if j >= 0 and len(buf) > j + len(exc):
-            raise UiError("modbus_exc", code=buf[j + len(exc)])
+            # KHÔNG đặt tên tham số là "code": trùng tham số vị trí của UiError ⇒ TypeError, không phải
+            # lỗi có mã (lỗi này nằm im trong bản 1.0–1.4, nuốt mất vòng "thử ID khác" của probe).
+            raise UiError("modbus_exc", exc=buf[j + len(exc)])
     return None
 
 
+def _plausible(r):
+    return all(TEMP_OK[0] <= r[k] <= TEMP_OK[1] for k in ("bt", "et"))
+
+
+def _probe_otl(sock, ids, timeout):
+    """Board CMS: một lệnh đọc 2 ô liền nhau, ID cài trên HMI nên phải thử lần lượt."""
+    for uid in ids:
+        try:
+            v = _modbus_req(sock, uid, 0, 2, timeout)
+        except UiError as e:
+            wlog.log("probe.exc", kind=MACH_OTL, id=uid, err=e.params.get("exc"))
+            continue                    # máy trả lời nhưng báo lỗi ô — tốc độ đúng, thử ID khác
+        if v:
+            return {"kind": MACH_OTL, "id": uid, "bt": v[0] / 10, "et": v[1] / 10}
+    return None
+
+
+def _probe_bus(sock, timeout):
+    """Bộ đo nhiệt rời: hai slave cố định, mỗi cái một lệnh đọc. Thiếu một trong hai coi như không phải kiểu này."""
+    out = []
+    for uid in (BUS_BT_ID, BUS_ET_ID):
+        try:
+            v = _modbus_req(sock, uid, BUS_REG, 1, timeout)
+        except UiError as e:
+            wlog.log("probe.exc", kind=MACH_BUS, id=uid, err=e.params.get("exc"))
+            return None
+        if not v:
+            return None
+        out.append(v[0] / 10)
+    return {"kind": MACH_BUS, "id": BUS_BT_ID, "bt": out[0], "et": out[1]}
+
+
+def _probe_esp32(sock, timeout):
+    """Cổng nối ESP32: một slave, nhưng BT và ET KHÔNG liền ô — ô 1 ở giữa không bao giờ được firmware ghi."""
+    out = []
+    for reg in (ESP32_BT_REG, ESP32_ET_REG):
+        try:
+            v = _modbus_req(sock, 1, reg, 1, timeout)
+        except UiError as e:
+            wlog.log("probe.exc", kind=MACH_ESP32, reg=reg, err=e.params.get("exc"))
+            return None
+        if not v:
+            return None
+        out.append(v[0] / 10)
+    return {"kind": MACH_ESP32, "id": 1, "bt": out[0], "et": out[1]}
+
+
 def probe(ip, port=MODBUS_PORT, ids=PROBE_IDS, timeout=PROBE_TIMEOUT):
-    """Đọc BT / ET (ô 0, 1) lần lượt từng ID → {id, bt, et} của ID đầu tiên trả lời · None nếu không ID nào."""
-    with socket.create_connection((ip, port), timeout=3) as s:
-        for uid in ids:
-            try:
-                v = _modbus_req(s, uid, 0, 2, timeout)
-            except UiError:
-                continue                # máy trả lời nhưng báo lỗi ô — tốc độ đúng, thử ID khác
-            if v:
-                return {"id": uid, "bt": v[0] / 10, "et": v[1] / 10}
+    """Thử lần lượt hai kiểu máy → {kind, id, bt, et} · None nếu máy rang không trả lời gì.
+
+    Một khung trả lời Modbus đúng đã đủ chứng tỏ module thông với máy rang (tức là đúng tốc độ cổng). Nhưng đọc
+    trúng ô của kiểu máy KIA cũng ra một con số, nên xét thêm số đo có giống nhiệt độ không: kiểu nào ra số hợp
+    lý thì chọn kiểu đó. Có trả lời mà không kiểu nào hợp lý thì vẫn trả kết quả, kèm cờ `odd` — đường truyền
+    tốt nhưng số đo lạ (hay gặp lúc đầu dò nhiệt tuột: bộ đo trả giá trị báo lỗi). Báo "không thấy máy" trong
+    trường hợp đó là sai, app sẽ đi dò lại tốc độ một cách vô ích.
+    """
+    odd = None
+    with socket.create_connection((ip, port), timeout=3) as sock:
+        finders = [lambda: _probe_otl(sock, ids, timeout), lambda: _probe_bus(sock, timeout)]
+        if port == ESP32_PORT:          # cổng 502 ⇒ thử kiểu ESP32 TRƯỚC: nó đáp cùng slave 1 như board CMS,
+            finders.insert(0, lambda: _probe_esp32(sock, timeout))   # phân biệt được là nhờ ô ET (2 thay vì 1)
+        for find in finders:
+            r = find()
+            if not r:
+                continue
+            if _plausible(r):
+                wlog.log("probe.ok", kind=r["kind"], id=r["id"], bt=r["bt"], et=r["et"])
+                return r
+            wlog.log("probe.odd", kind=r["kind"], id=r["id"], bt=r["bt"], et=r["et"])
+            odd = odd or dict(r, odd=True)
+    if not odd:
+        wlog.log("probe.none", ip=ip, port=port)
+    return odd
+
+
+PROBE_ROUNDS = 3                     # lượt hỏi máy rang trước khi kết luận "không trả lời"
+PROBE_GAP = 2.0                      # giây nghỉ giữa hai lượt
+
+
+def probe_ben(ip, port=MODBUS_PORT):
+    """Hỏi máy rang tới PROBE_ROUNDS lượt, mỗi lượt một kết nối mới, nghỉ PROBE_GAP giây giữa hai lượt.
+
+    Máy M11 29/11/2026: module vừa khởi động lại (đổi chế độ / tốc độ) thì một lượt hỏi duy nhất ở mọi tốc độ đều
+    im lặng ⇒ app báo "không tốc độ nào trả lời"; chẩn đoán lại vài giây sau, mở kết nối mới, đọc được ngay ở 57600.
+    Một lượt im không đủ để kết luận — nhất là ngay sau khi module khởi động lại.
+    """
+    for k in range(PROBE_ROUNDS):
+        r = globals()["probe"](ip, port)     # tra lúc gọi: chế độ demo / bài kiểm thay hàm probe
+        if r:
+            return r
+        if k < PROBE_ROUNDS - 1:
+            wlog.log("probe.retry", ip=ip, port=port, lan=k + 2)
+            time.sleep(PROBE_GAP)
     return None
 
 
@@ -395,7 +571,9 @@ _auto_lock = threading.Lock()
 
 
 def _log(ev, **params):
+    """Mốc hiện trên màn hình lúc đang chạy tự động — ghi luôn vào nhật ký chung để còn xuất tệp gửi O Tesla."""
     _auto["log"].append({"code": ev, "params": params, "t": round(time.time() - _auto["t0"], 1)})
+    wlog.log("auto." + ev, **params)
 
 
 def _uart_baud(info):
@@ -464,9 +642,9 @@ def auto_fix(ip, mac, nested=False):
             cur = cur or BAUDS[0]
         port = MODBUS_PORT if fix else _netp_port(info)
         _log("check", baud=cur)
-        r = probe(ip, port)
+        r = probe_ben(ip, port)
         if r:
-            _log("found", baud=cur, id=r["id"])
+            _log("found", baud=cur, id=r["id"], kind=r["kind"])
             return _finish(ip, port, cur, bool(fix), issues, r)
         _log("no_reply", baud=cur)
         for b in [x for x in BAUDS if x != cur]:
@@ -476,9 +654,9 @@ def auto_fix(ip, mac, nested=False):
             if not ip:
                 _log("lost")
                 return _done(False, reason="lost")
-            r = probe(ip, port)
+            r = probe_ben(ip, port)
             if r:
-                _log("found", baud=b, id=r["id"])
+                _log("found", baud=b, id=r["id"], kind=r["kind"])
                 return _finish(ip, port, b, True, issues, r)
             _log("no_reply", baud=b)
         if cur:                         # không tốc độ nào khớp ⇒ trả module về như cũ
@@ -531,9 +709,13 @@ def _finish(ip, port, baud, changed, issues, r):
 _setup = {"orig": None, "made": [], "key_evt": threading.Event(), "key": None}
 
 
+def _is_factory_ap(ssid):
+    return bool(FACTORY_AP.match(ssid or ""))
+
+
 def _ap_label(ssid):
-    """Wifi gốc của hãng mang tên hãng ⇒ trang chỉ hiện 4 ký tự cuối (không lộ tên hãng)."""
-    return ("…" + ssid[-4:]) if ssid.upper().startswith("USR") else ssid
+    """Wifi gốc của module mang tên hãng ⇒ trang chỉ hiện 4 ký tự cuối (không lộ tên đối tác)."""
+    return ("…" + ssid[-4:]) if _is_factory_ap(ssid) else ssid
 
 
 def _wait_ap_ip(timeout=20):
@@ -547,13 +729,13 @@ def _wait_ap_ip(timeout=20):
 
 def pcwifi_state():
     mods = [{"ssid": n["ssid"], "label": _ap_label(n["ssid"]), "signal": n["signal"],
-             "factory": n["ssid"].upper().startswith("USR")}
+             "factory": _is_factory_ap(n["ssid"])}
             for n in otl_wifi_vault.pc_visible() if otl_wifi_vault.is_module_ap(n["ssid"])]
     return {"current": otl_wifi_vault.pc_current(), "modules": mods}
 
 
 def _join(ssid):
-    _log("pc_join", ssid=_ap_label(ssid), factory=ssid.upper().startswith("USR"))
+    _log("pc_join", ssid=_ap_label(ssid), factory=_is_factory_ap(ssid))
     if not otl_wifi_vault.pc_on(ssid):
         if otl_wifi_vault.pc_connect(ssid, otl_wifi_vault.recall(ssid)):
             _setup["made"].append(ssid)
@@ -642,9 +824,9 @@ def setup_run(ap_ssid):
         if not ip:
             _log("lost")
             return _done(False, reason="sta_lost", ssid=orig)
-        pr = probe(ip, MODBUS_PORT)
+        pr = probe_ben(ip, MODBUS_PORT)
         _log("found" if pr else "no_reply", baud=r.get("baud"), id=(pr or r).get("id"))
-        return _done(True, **{**r, **(pr or {}), "ip": ip, "mode": "STA", "ssid": orig})
+        return _done(True, **{**r, **(pr or {}), "ip": ip, "mode": "STA", "ssid": orig, "mac": m["mac"]})
     except UiError as e:
         _log("error", err=e.code)
         _pc_back()
@@ -731,25 +913,113 @@ def wifi_forget(req):
     return {"saved": False}
 
 
-# ── Chẩn đoán: khách chép gửi O Tesla (không có mật khẩu) ────────────────────
-def diagnostics(ip=None):
-    lines = [f"OTL WiFi Link {VERSION} | {platform.system()} {platform.release()} | Python {platform.python_version()}",
-             "PC IP: " + (", ".join(_local_ips()) or "-")]
-    mods = scan_udp(1.5)
-    lines.append("Modules (UDP): " + (", ".join(f"{m['ip']} {m['mac']}" for m in mods) or "none"))
+# ── Nối Artisan đang cài sẵn sang module (Windows, bản 1.6) — chỉ đổi type/host/port, giữ mọi cài đặt khác ─
+def artisan_state():
+    try:
+        return otl_wifi_artisan.trang_thai()
+    except (OSError, subprocess.SubprocessError) as e:
+        wlog.log("artisan.state_err", msg=str(e)[:120])
+        return {"can": False, "why": "err"}
+
+
+def artisan_connect(req):
+    ip = _check_ip(req.get("ip", ""), "ip")
+    port = int(req.get("port", MODBUS_PORT))
+    if not 1 <= port <= 65535:
+        raise UiError("bad_input", msg="port")
+    try:
+        r = otl_wifi_artisan.noi(ip, port)
+    except otl_wifi_artisan.LoiArtisan as e:
+        wlog.log("artisan.refuse", code=e.code)
+        raise UiError(e.code)
+    wlog.log("artisan.ok", ip=ip, port=port, restarted=r["restarted"])
+    return r
+
+
+# ── Chẩn đoán & nhật ký: khách gửi O Tesla để tìm lỗi từ xa (KHÔNG kèm mật khẩu wifi) ─
+def _sec_pc():
+    try:
+        cur = otl_wifi_vault.pc_current()
+    except (OSError, subprocess.SubprocessError) as e:
+        cur = "(không đọc được: %s)" % str(e)[:60]
+    return ["IP máy tính / PC IP : " + (", ".join(_local_ips()) or "(không có — máy chưa vào mạng nào)"),
+            "Wifi đang dùng / SSID: " + (cur or "(không rõ)"),
+            "Phát rộng tới / bcast: " + ", ".join(_local_broadcasts()),
+            "Gửi được gói UDP     : " + ("có" if _udp_sent["any"] else "KHÔNG — mạng chặn, xem mã mac_lan")]
+
+
+def _sec_mods(mods):
+    if not mods:
+        return ["Không thấy module nào. Xem dòng thời gian: gói dò đã bắn đi chưa, quét cổng 8899 ra gì."]
+    return ["%s  mac=%s  tìm bằng=%s  chuỗi dò=%s" % (m["ip"], m.get("mac") or "?", m.get("via"), m.get("key") or "-")
+            for m in mods]
+
+
+def _sec_module(ip):
+    """Toàn bộ cấu hình module đang chọn. module_info đã bỏ sẵn mật khẩu wifi, chỉ giữ kiểu mã hoá."""
+    try:
+        info = module_info(ip)
+    except (UiError, OSError) as e:
+        return None, ["Module %s: không hỏi được — %s" % (ip, getattr(e, "code", str(e)[:80])),
+                      "Module đang kẹt phiên lệnh, hoặc mạng không tới được nó."]
+    issues = std_issues(info)
+    lines = ["%-9s: %s" % (k, v) for k, v in info.items()]
+    lines.append("lệch chuẩn OTL: " + (", ".join(issues) if issues else "không — đúng chuẩn"))
+    return info, lines
+
+
+def _sec_roaster(ip, info):
+    """Máy rang có trả lời qua module không, và là kiểu máy nào."""
+    try:
+        r = probe(ip, _netp_port(info) if info else MODBUS_PORT)
+    except (UiError, OSError) as e:
+        return ["Đọc thử lỗi: " + getattr(e, "code", str(e)[:80])]
+    if not r:
+        return ["Máy rang KHÔNG trả lời. Thường do: tốc độ cổng của module khác tốc độ cài trên máy rang,",
+                "hai dây A/B đấu ngược, hoặc máy rang đang tắt."]
+    kind = {MACH_OTL: "board CMS (BT ô 0, ET ô 1)",
+            MACH_BUS: "đọc thẳng bus RS485 (BT slave 1, ET slave 2, ô %d)" % BUS_REG}[r["kind"]]
+    out = ["Kiểu máy : %s = %s" % (r["kind"], kind),
+           "Đọc được : ID %s · BT %s °C · ET %s °C" % (r["id"], r["bt"], r["et"])]
+    if r.get("odd"):
+        out.append("CẢNH BÁO: đường truyền tốt nhưng số đo ngoài khoảng %s–%s °C — xem lại đầu dò nhiệt." % TEMP_OK)
+    return out
+
+
+def _sections(ip=None):
+    mods = []
+    try:
+        mods = scan_udp(1.5)
+    except (UiError, OSError) as e:
+        mods_lines = ["Dò lỗi: " + getattr(e, "code", str(e)[:80])]
+    else:
+        mods_lines = _sec_mods(mods)
+    out = [("Máy tính / computer", _sec_pc()), ("Module tìm thấy / modules found", mods_lines)]
+    ip = ip or (mods[0]["ip"] if mods else None)
     if ip:
         _check_ip(ip, "ip")
-        try:
-            info = module_info(ip)
-            lines += [f"  {k}: {v}" for k, v in info.items()]
-            r = probe(ip, _netp_port(info))
-            lines.append(f"Test read: {r}" if r else "Test read: roaster not answering")
-        except (UiError, OSError) as e:
-            lines.append(f"Module {ip}: error {getattr(e, 'code', e)}")
-    if _auto["log"]:
-        lines.append("Auto log: " + json.dumps(_auto["log"][-30:], ensure_ascii=False))
-        lines.append("Auto result: " + json.dumps(_auto["result"], ensure_ascii=False))
-    return {"text": "\n".join(lines)}
+        info, lines = _sec_module(ip)
+        out.append(("Module %s" % ip, lines))
+        out.append(("Máy rang / roaster", _sec_roaster(ip, info)))
+    else:
+        out.append(("Module", ["Chưa chọn module nào nên không hỏi được cấu hình."]))
+    if _auto["result"] or _auto["log"]:
+        out.append(("Lần chạy tự động gần nhất / last auto run",
+                    ["kết quả: " + json.dumps(_auto["result"], ensure_ascii=False)]))
+    return out
+
+
+def log_report(ip=None):
+    """Tệp .txt khách bấm tải về rồi gửi O Tesla — đủ để biết kẹt ở khâu nào mà không cần vào mạng của khách."""
+    return wlog.report(VERSION, _sections(ip))
+
+
+def diagnostics(ip=None):
+    """Bản gọn để khách chép dán vào Zalo (không kèm dòng thời gian — dài quá không dán nổi)."""
+    lines = wlog.header(VERSION)
+    for name, body in _sections(ip):
+        lines += ["", "── " + name] + list(body)
+    return {"text": wlog.hide("\n".join(lines))}
 
 
 # ── Chế độ kỹ thuật viên: mở bằng mã O Tesla ký (ed25519, khoá công khai như license) ─
@@ -895,18 +1165,35 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _file(self, data, name, ctype="text/plain; charset=utf-8"):
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Disposition", 'attachment; filename="%s"' % name)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def _host_ok(self):
         return self.headers.get("Host", "").split(":")[0] in ("127.0.0.1", "localhost")
 
     def _run(self, fn):
+        """Chạy một lời gọi API và ghi lại kết quả. Nhật ký chỉ giữ ĐƯỜNG DẪN (đã che mật khẩu) và mã lỗi —
+        không chép số liệu trả về, vì có cái dài cả trang mà chẳng giúp gì cho việc tìm lỗi."""
+        t0, path = time.time(), self.path
         try:
-            self._send(200, {"ok": True, "data": fn()})
+            data = fn()
         except UiError as e:
-            self._send(200, {"ok": False, "code": e.code, "params": e.params})
+            wlog.log("api.err", path=path, code=e.code,
+                     chi_tiet=" ".join("%s=%s" % kv for kv in e.params.items()) or None)
+            return self._send(200, {"ok": False, "code": e.code, "params": e.params})
         except OSError as e:            # mạng không tới được, bị từ chối kết nối…
-            self._send(200, {"ok": False, "code": "net", "params": {"msg": str(e)[:160]}})
+            wlog.log("api.err", path=path, code="net", msg=str(e)[:120])
+            return self._send(200, {"ok": False, "code": "net", "params": {"msg": str(e)[:160]}})
         except (ValueError, TypeError, AttributeError) as e:   # số liệu gửi lên sai kiểu (vd cổng không phải số)
-            self._send(200, {"ok": False, "code": "bad_input", "params": {"msg": str(e)[:160]}})
+            wlog.log("api.err", path=path, code="bad_input", msg="%s: %s" % (type(e).__name__, e))
+            return self._send(200, {"ok": False, "code": "bad_input", "params": {"msg": str(e)[:160]}})
+        wlog.log("api", path=path, ms=round((time.time() - t0) * 1000))
+        self._send(200, {"ok": True, "data": data})
 
     def do_GET(self):
         global _last_ping
@@ -919,7 +1206,7 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(_base_dir(), "otl_wifi_link.html"), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
         if u.path == "/api/ping":
-            return self._send(200, {"ok": True})
+            return self._send(200, {"ok": True, "ver": VERSION})
         if u.path == "/api/scan":
             return self._run(scan)
         if u.path == "/api/info":
@@ -929,8 +1216,16 @@ class Handler(BaseHTTPRequestHandler):
                                                   int(q.get("port", MODBUS_PORT))))
         if u.path == "/api/auto":
             return self._run(auto_state)
+        if u.path == "/api/artisan":
+            return self._run(lambda: globals()["artisan_state"]())
         if u.path == "/api/diag":
             return self._run(lambda: diagnostics(q.get("ip") or None))
+        if u.path == "/api/log":             # nút "Xuất nhật ký" — tải thẳng tệp .txt để khách gửi O Tesla
+            try:
+                text = log_report(q.get("ip") or None)
+            except Exception as e:           # dựng báo cáo mà chết thì càng phải giao được tệp: gói lỗi vào tệp
+                text = wlog.report(VERSION, [("Dựng báo cáo lỗi", ["%s: %s" % (type(e).__name__, e)])])
+            return self._file(text.encode("utf-8"), wlog.filename())
         if u.path == "/api/tech/challenge":
             return self._run(tech_challenge)
         if u.path == "/api/pcwifi":
@@ -941,17 +1236,15 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 ip = _check_ip(q.get("ip", ""), "ip")
                 opts = {k: q[k] for k in list(otl_aset.CHOICES) + ["prefix"] if k in q}   # tuỳ chọn cá nhân hoá (lọc trong otl_aset)
-                data = otl_aset.make_aset(ip, int(q.get("port", MODBUS_PORT)), int(q.get("id", 1)), _base_dir(), opts).encode("utf-8")
+                kind = q.get("kind") if q.get("kind") in otl_aset.TEMPLATES else MACH_OTL   # kiểu máy app dò ra
+                data = otl_aset.make_aset(ip, int(q.get("port", MODBUS_PORT)), int(q.get("id", 1)),
+                                          _base_dir(), opts, kind).encode("utf-8")
             except (UiError, ValueError, OSError) as e:
                 return self._send(400, {"ok": False, "error": str(e)})
-            self.send_response(200)
-            self.send_header("Content-Type", "application/octet-stream")
-            self.send_header("Content-Disposition", f'attachment; filename="OTL-Artisan-{ip}.aset"')
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-            return
-        if u.path == "/api/wifi/key":
+            return self._file(data, f"OTL-Artisan-{ip}.aset", "application/octet-stream")
+        if u.path == "/api/wifi/key":          # lời gọi GET duy nhất trả về mật khẩu ⇒ đòi header riêng
+            if self.headers.get("X-OTL") != "1":
+                return self._send(403, {"ok": False, "error": "chặn"})
             return self._run(lambda: wifi_key(q.get("ssid", "")))
         if u.path in STATIC:
             fn, ctype = STATIC[u.path]
@@ -974,7 +1267,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         routes = {"/api/apply": apply_settings, "/api/auto": auto_start, "/api/tech/unlock": tech_unlock,
                   "/api/wifi/remember": wifi_remember, "/api/wifi/forget": wifi_forget,
-                  "/api/setup": setup_start, "/api/setup/key": setup_key,
+                  "/api/setup": setup_start, "/api/setup/key": setup_key, "/api/artisan": artisan_connect,
                   "/api/tech/at": tech_at, "/api/tech/read": tech_read, "/api/tech/uart": tech_uart}
         if u.path not in routes:
             return self._send(404, {"ok": False, "error": "không có"})
@@ -1011,7 +1304,8 @@ def _idle_watch(server):
 
 
 # ── Chế độ demo: số liệu giả để chụp ảnh hướng dẫn khách ─────────────────────
-DEMO_MOD = {"ip": "192.168.1.50", "mac": "02:00:00:00:00:50", "via": "udp"}
+DEMO_MOD = {"ip": "192.168.1.50", "mac": "02:00:00:00:00:50", "via": "udp", "key": "m1"}
+DEMO_READ = {"kind": MACH_OTL, "id": 1, "bt": 187.4, "et": 214.9}
 DEMO_INFO = {"ver": "1.0", "mode": "STA", "netp": "TCP,Server,8899,10.10.100.100", "wan_mode": "DHCP",
              "wan_ip": "192.168.1.50", "wan_mask": "255.255.255.0", "wan_gw": "192.168.1.1", "lan_ip": "10.10.100.254",
              "uart": "9600,8,1,None,NFC", "sta_ssid": "Coffee-Shop", "sta_auth": "WPA2PSK",
@@ -1025,7 +1319,7 @@ def _demo_auto(ip, mac):
         _log(code, **params)
         time.sleep(wait)
     DEMO_INFO["uart"] = "57600,8,1,None,NFC"
-    _done(True, ip=ip, port=MODBUS_PORT, baud=57600, changed=True, id=1, bt=187.4, et=214.9)
+    _done(True, ip=ip, port=MODBUS_PORT, baud=57600, changed=True, **DEMO_READ)
     _auto["running"] = False
 
 
@@ -1040,18 +1334,25 @@ def _demo_setup(ssid):
         _log(code, **params)
         time.sleep(wait)
     DEMO_INFO["uart"] = "57600,8,1,None,NFC"
-    _done(True, ip="192.168.1.50", port=MODBUS_PORT, baud=57600, id=1, bt=187.4, et=214.9, mode="STA", ssid="Coffee-Shop", changed=True)
+    _done(True, ip="192.168.1.50", port=MODBUS_PORT, baud=57600, mode="STA", ssid="Coffee-Shop", changed=True, **DEMO_READ)
     _auto["running"] = False
 
 
 def _use_demo():
     global scan, module_info, modbus_bt_et, apply_settings, auto_fix, diagnostics, scan_udp, wifi_scan, setup_run, pcwifi_state
+    global log_report, probe, artisan_state, artisan_connect
+    def artisan_state():                # def (không lambda): do_POST tra hàm theo __name__
+        return {"can": True, "why": None, "running": True, "sampling": False, "tcp": False,
+                "host": "", "port": 502, "exe": True}
+
+    def artisan_connect(req):
+        return {"ip": req.get("ip"), "port": int(req.get("port", MODBUS_PORT)), "restarted": True, "opened": True}
     scan_udp = lambda wait=1.5: [dict(DEMO_MOD)]
     module_info = lambda ip: dict(DEMO_INFO)
     def modbus_bt_et(ip, port=MODBUS_PORT):     # demo: 9600 lệch máy rang, tự dò sang 57600 mới trả lời
         if not DEMO_INFO["uart"].startswith("57600"):
             raise UiError("modbus_timeout", ip=ip, port=port)
-        return {"id": 1, "bt": 187.4, "et": 214.9}
+        return dict(DEMO_READ)
     apply_settings = lambda req: {"results": [[c, "+ok"] for c in ("AT+WANN",)], "restarted": True}
     auto_fix = _demo_auto
     setup_run = _demo_setup
@@ -1069,7 +1370,9 @@ def _use_demo():
         {"ssid": "Coffee-Shop-5G", "signal": 71, "ch": 11, "secure": True, "saved": False, "pc": True},
         {"ssid": "Guest", "signal": 54, "ch": 1, "secure": False, "saved": False, "pc": False},
         {"ssid": "Neighbor", "signal": 23, "ch": 3, "secure": True, "saved": False, "pc": False}]}
+    probe = lambda ip, port=MODBUS_PORT, ids=PROBE_IDS, timeout=PROBE_TIMEOUT: dict(DEMO_READ)
     diagnostics = lambda ip=None: {"text": "OTL WiFi Link (demo)\nModules (UDP): 192.168.1.50 02:00:00:00:00:50"}
+    log_report = lambda ip=None: wlog.report(VERSION, [("Chế độ demo", ["Số liệu giả — chụp ảnh hướng dẫn."])])
 
 
 def main():
@@ -1080,6 +1383,7 @@ def main():
         _use_demo()
     port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 0
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    wlog.log("start", ver=VERSION, args=" ".join(a for a in sys.argv[1:] if not a.isdigit()) or "(không cờ nào)")
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print("OTL WiFi Link:", url, flush=True)
     threading.Thread(target=_idle_watch, args=(server,), daemon=True).start()

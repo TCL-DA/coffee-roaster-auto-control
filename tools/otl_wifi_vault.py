@@ -138,8 +138,10 @@ def _run(args, timeout=10):
 
 
 # ── Wifi CỦA MÁY TÍNH: quét xung quanh, nối sang wifi module, quay lại ───────
-# Module vừa reset / mới mua phát wifi gốc của hãng (tên bắt đầu "USR-", mở); module chuẩn OTL phát "OTL Roaster".
-MODULE_AP = re.compile(r"^(USR-|OTL Roaster$)", re.I)
+# Module vừa reset / mới mua phát wifi gốc của hãng; module đã đưa về chuẩn OTL phát "OTL Roaster".
+# Hai dòng module đặt tên gốc khác nhau: dòng m1 "USR-xxxx", dòng m2 "RS485 TO WIFI/ETH_xxxx"
+# (xem bảng VENDORS trong otl_wifi_link.py). Giữ mẫu ở đây đồng bộ với bảng đó.
+MODULE_AP = re.compile(r"^(USR-|RS485[ _-]?TO[ _-]?WIFI|OTL Roaster$)", re.I)
 
 
 def is_module_ap(ssid):
