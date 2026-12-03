@@ -48,4 +48,4 @@ Gốc: bản 110CS không USB của M10 **trước** khi đổi áp hút sang bi
 
 29/11/2026: M11 đã nạp firmware **v3.15.4** (tag `v3.15.4`, env `may15kg`), Verified OK.
 
-Máy **M12** (03/12/2026) giống máy này nhưng board **V300** → hồ sơ và env riêng: `config-15kg-auto-M12.md`.
+Máy **M12** (03/12/2026) dùng cùng firmware và HMI → `config-15kg-auto-M12.md`.
