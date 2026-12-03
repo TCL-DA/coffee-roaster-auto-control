@@ -1,4 +1,4 @@
-# M11 — máy rang 15 kg OTL-15 AUTO, panel DOP-110CS
+# M11 · M12 — máy rang 15 kg OTL-15 AUTO, panel DOP-110CS
 
 Hồ sơ phần cứng do chủ máy trả lời bảng hỏi ngày **28/11/2026**. Máy xuất khẩu; tên khách tra ở bảng
 ngoài repo (`112_Quanly\BANG-TRA-MA-MAY.md`).
@@ -45,3 +45,9 @@ Gốc: bản 110CS không USB của M10 **trước** khi đổi áp hút sang bi
 
 28/11/2026: dựng xong firmware + HMI — **chưa nạp, chưa chạy bàn thử**. Gói nạp:
 `112_Quanly\43_Update_CMS_26\00_NAP-MAY_BAN-MOI-NHAT\M11_…`.
+
+29/11/2026: M11 đã nạp firmware **v3.15.4** (tag `v3.15.4`, env `may15kg`), Verified OK.
+
+03/12/2026: máy **M12** dùng chung hồ sơ này — chủ máy chốt code và HMI y chang M11 (phần cứng chưa hỏi lại từng mục).
+Đã nạp firmware v3.15.4 (cùng file .bin, SHA-256 `5AE6DF05…`), Verified OK; HMI v28.114.8 chủ máy báo đã nạp. Ngay sau
+khi nạp, board đứng ở bước tự kiểm vì HMI chưa trả lời (mã 281) — **chưa chạy thử máy**.
