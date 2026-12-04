@@ -3102,7 +3102,6 @@ void programScan(){
     }
 
     sdLogWrite();   //Trình lưu file
-    analogCalProcessSD();
 
 //----------------------Chương trình AB tự động
     switch(abStep){

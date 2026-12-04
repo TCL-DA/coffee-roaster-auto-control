@@ -19,6 +19,8 @@
  * v3.16.0 (04/12/2026): núm VR — mốc min / max raw khai trên HMI ($M65..$M70, tắt tự học kênh đó), raw + % lẻ 0,1
  *   lên W40141..W40146; đọc 16 mẫu + lọc tự thích nghi, % đổi từng 1 % không rung (AnalogConfig.h). Máy không áp hút
  *   bấm dò PID gió → từ chối (trước: gió ép 0 % rồi quét 5 phút, bỏ qua núm).
+ * v3.16.1 (04/12/2026): CẤM tự học mốc núm (chủ máy: "cấm board tự học mà lấy min max do mình tự cài") — chỉ dùng
+ *   Min / Max trên HMI; ô 0/0 hoặc vô lý → dải cố định (/ai_cal.txt cũ chỉ đọc, mặc định board). Không ghi /ai_cal.txt.
  * Cấu hình hiện tại (20/09/2026) — firmware v3.12.0: máy 30 kg tự động rang cacao,
  *   mã hồ sơ M03 (docs/config/config-30kg-cacao-M03.md). CÓ loader (đầu cân
  *   Bluetooth), CÓ vacuum (cảm biến áp đấu ACI biến tần GIÓ slave 5), CÓ biến tần
