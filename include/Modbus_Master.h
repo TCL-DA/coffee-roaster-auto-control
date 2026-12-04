@@ -792,7 +792,13 @@ void rwHMI_1(){
 
         if (AUTO_PID_AIR_TU_R != AUTO_PID_AIR_TU_R_CP) {
             AUTO_PID_AIR_TU_R = AUTO_PID_AIR_TU_R_CP;
-            if (AUTO_PID_AIR_TU_R == 1) pidFactoryTuneStart();  // bấm BẬT → bắt đầu quét
+            // v3.16.0 (lỗ tìm ra 04/12 lúc chuẩn bị máy VIXI): máy KHÔNG có cảm biến áp hút ($M62 bit 2 tắt) bấm dò thì
+            // bộ dò ép gió 0 % rồi quét ~5 phút, bỏ qua núm gió → từ chối, trả nút về TẮT.
+            if (AUTO_PID_AIR_TU_R == 1 && !optVacuum()) {
+                nodeHMI.writeSingleRegister(AUTO_PID_AIR_TU_W - 1, 0);
+                AUTO_PID_AIR_TU_R = 0;
+                AUTO_PID_AIR_TU_R_CP = 0;
+            } else if (AUTO_PID_AIR_TU_R == 1) pidFactoryTuneStart();  // bấm BẬT → bắt đầu quét
             else                         pidFactoryTuneStop();   // bấm TẮT → dừng khẩn cấp
         }
 

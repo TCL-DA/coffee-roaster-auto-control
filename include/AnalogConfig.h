@@ -3,9 +3,6 @@
 Adafruit_MCP4725 dac_airflow; // DAC cho lưu lượng không khí
 Adafruit_MCP4725 dac_gas;     // DAC cho khí gas
 
-float smoothedAirflowAI = 0;
-float smoothedDrumAI = 0;
-float smoothedGasAI = 0;
 
 #define AI_CAL_FILE              "/ai_cal.txt"
 #define AI_CAL_MIN_RAW           500
@@ -19,7 +16,6 @@ float smoothedGasAI = 0;
 #define AI_CAL_DELTA_RAW         8
 #define AI_CAL_MARGIN_RAW        5
 #define AI_CAL_SAVE_INTERVAL_MS  30000UL
-#define AI_PERCENT_FULL_MARGIN   8
 #define AI_PERCENT_FULL_PERCENT  98
 #define AI_CAL_MAX_BOOT_PERCENT  90  // mốc 100% đọc từ thẻ thấp hơn 90% mặc định lúc build = do học nhầm → bỏ
 
@@ -33,41 +29,6 @@ static bool aiCalSavePending = false;
 
 static bool analogCalValidRange(uint16_t minRaw, uint16_t maxRaw) {
     return maxRaw >= AI_CAL_MIN_RAW && maxRaw <= AI_CAL_MAX_RAW && maxRaw > minRaw && (maxRaw - minRaw) >= AI_CAL_MIN_SPAN_RAW;
-}
-
-static int16_t analogPercentFromRaw(uint16_t rawValue, float smoothedRaw, uint16_t minRaw, uint16_t maxRaw) {
-    if (!analogCalValidRange(minRaw, maxRaw)) return 0;
-
-    uint16_t span = maxRaw - minRaw;
-
-    // Chốt biên theo raw tức thời để EMA không làm VR max bị kẹt ở 99%.
-    if (rawValue <= minRaw + AI_PERCENT_FULL_MARGIN) return 0;
-    if (rawValue >= maxRaw) return 100;
-    if (rawValue + AI_PERCENT_FULL_MARGIN >= maxRaw) return 100;
-    if ((uint32_t)(rawValue - minRaw) * 100UL >= (uint32_t)span * AI_PERCENT_FULL_PERCENT) return 100;
-    if (smoothedRaw <= (float)(minRaw + 3)) return 0;
-
-    float adjustedRaw = smoothedRaw - (float)minRaw;
-    return constrain((int16_t)((adjustedRaw * 100.0f + ((float)span / 2.0f)) / (float)span), 0, 100);
-}
-
-// 09/10/2026 xưởng: lịch sử gas có gai tụt 1–2 mẫu (100→96→100) dù thợ không vặn — biên 100% chốt theo raw
-// tức thời, rời biên lại tính theo EMA -> nhiễu ADC lật qua lại. Thêm trễ: rời 100 phải lùi quá AI_PERCENT_EDGE_HYST,
-// ở giữa đổi < AI_PERCENT_HYST thì giữ số cũ.
-#define AI_PERCENT_HYST       1
-#define AI_PERCENT_EDGE_HYST  3
-static int16_t aiLastPercent[3] = {0, 0, 0};
-
-static int16_t analogPercentStable(uint8_t channel, uint16_t rawValue, float smoothedRaw, uint16_t minRaw, uint16_t maxRaw) {
-    int16_t pct = analogPercentFromRaw(rawValue, smoothedRaw, minRaw, maxRaw);
-    int16_t last = aiLastPercent[channel];
-
-    // Chỉ trễ ở biên 100% (nơi raw tức thời / EMA lật nhau). Không trễ biên 0% — sẽ thành vùng chết 1–3% gas.
-    if (last == 100 && pct >= 100 - AI_PERCENT_EDGE_HYST) pct = 100;
-    else if (pct != 0 && pct != 100 && abs(pct - last) <= AI_PERCENT_HYST) pct = last;
-
-    aiLastPercent[channel] = pct;
-    return pct;
 }
 
 void analogCalLoadFromSD() {
@@ -198,7 +159,7 @@ static void analogCalTrackRange(uint8_t channel, uint16_t rawValue, uint16_t *ma
 
     // HẠ mốc 100% chỉ khi VR đứng yên ở mức màn ĐANG hiện 100% sẵn (≥ AI_PERCENT_FULL_PERCENT) — hạ lúc đó
     // không đổi số trên màn. Bản cũ hạ ở bất kỳ mức ≥ 90%: thợ đỗ 93% → 12 s sau tự nhảy 100%, thợ vặn
-    // xuống lại → mốc tụt tiếp → sau vài lần dưới AI_CAL_MIN_RAW → analogPercentFromRaw() trả 0% bất kể VR.
+    // xuống lại → mốc tụt tiếp → sau vài lần dưới AI_CAL_MIN_RAW → % trả 0 bất kể VR (nay: vrCalRange() báo mốc hỏng).
     // NÂNG mốc thì vẫn như cũ (VR vượt mốc hiện tại = đỉnh thật cao hơn).
     uint16_t fullRaw = *minValue + (uint16_t)(((uint32_t)span * AI_PERCENT_FULL_PERCENT) / 100);
     bool lowering = learnedMax < *maxValue;
@@ -243,6 +204,166 @@ void analogCalProcessSD() {
     if (enDebug) SerialComputer.println("AI CAL saved");
 }
 
+
+// ── v3.16.0 (04/12/2026) — chỉnh mốc núm VR trên HMI + đọc VR mượt ─────────────────────────────────────────────
+// Chủ máy 04/12: "trên cấu hình, cho phép cài min max của VR, raw value ... 1 ô max, 1 ô min, và 1 ô hiển thị dữ liệu raw
+// real time ... chỉnh độ nhạy lên mức tối đa, để vặn biến trở xem giá trị % trên màn hình nó mượt nhất có thể".
+//
+// · ĐỌC: mỗi kênh lấy trung bình VR_OVERSAMPLE mẫu ADC (vẫn thang 10 bit như cũ → mốc trên /ai_cal.txt và CHxAInMax
+//   của Define.h còn đúng), rồi lọc EMA TỰ THÍCH NGHI: hệ số = |lệch| / VR_EMA_FULL_RAW, kẹp VR_EMA_MIN..1 — vặn nhanh
+//   thì bám ngay, vặn chậm trễ ~0,4 %, đứng yên lọc mạnh nên số không rung. Bản v3.15: 1 mẫu, EMA 0,5 cố định.
+// · MỐC: thợ khai trên HMI (Cài đặt › Hệ thống › Máy, thẻ "Knob calibration"), đơn vị raw:
+//     $M65 / $M66 gas min / max · $M67 / $M68 gió · $M69 / $M70 trống.
+//   Cặp hợp lệ (max ≤ 4095, max − min ≥ VR_CAL_MIN_SPAN) → dùng nó và TẮT tự học kênh đó. Cặp 0/0 hoặc vô lý → giữ cách
+//   cũ (tự học + /ai_cal.txt), nên HMI đời trước không có ô này vẫn chạy y như v3.15. Lần đầu bật với HMI có ô mà cả 6
+//   ô = 0 → board ghi mốc đang dùng lên 6 ô để thợ thấy số khởi điểm (vrCalInitHMI).
+// · LÊN MÀN: W40141..W40143 = raw đã lọc (gas, gió, trống) · W40144..W40146 = % ×10 (lẻ 0,1 %) cùng thứ tự.
+//   % điều khiển (gasPercent…) và % màn chính W40065..67 vẫn là SỐ NGUYÊN, đổi từng 1 % với trễ VR_INT_HYST_X10 —
+//   hết nhảy bậc 2 % và hết rung số như v3.15 (trễ 1 % cũ nuốt mất bước lẻ). Về hết núm luôn ra đúng 0 % / 100 %.
+#define VR_OVERSAMPLE       16      // mẫu ADC mỗi kênh mỗi vòng
+#define VR_EMA_FULL_RAW     6.0f    // lệch ≥ 6 count (≈ 1 %) → bám ngay (hệ số 1)
+#define VR_EMA_MIN          0.15f   // đứng yên: hệ số nhỏ nhất (lọc mạnh nhiễu ±1 count)
+#define VR_CAL_MIN_SPAN     50      // mốc tay: max − min tối thiểu (count)
+#define VR_EDGE_X10         5       // cách đáy / đỉnh ≤ 0,5 % → chốt 0 % / 100 %
+#define VR_INT_HYST_X10     6       // % nguyên chỉ đổi khi lệch ≥ 0,6 % so với số đang dùng
+#define VR_CAL_M_FIRST      65      // $M65..$M70
+#define VR_CAL_M_COUNT      6
+#define VR_SHOW_W_FIRST     141     // W40141..W40146 (thanh ghi Modbus 140..145)
+#define VR_CAL_READ_MS      500UL
+#define VR_SHOW_MS          150UL
+// HMI đời cũ (MACHINE_OPT_FIXED khác 0, vd env may3kg): KHÔNG có ô mốc núm; HMI CMS cũ (M06 / M07 / Ba Lan) còn dùng
+// $M65 / $M70 cho việc khác (soát 04/12/2026) → tắt hẳn đọc / ghi 6 ô mốc + W40141..146, giữ tự học như v3.15.
+#define VR_CAL_HMI          (MACHINE_OPT_FIXED == 0)
+
+static float    vrFilt[3]      = {0, 0, 0};          // raw đã lọc — kênh 0 gió (CH1), 1 trống (CH2), 2 gas (CH3)
+static bool     vrFiltInit     = false;
+static uint16_t vrCalM[VR_CAL_M_COUNT] = {0};        // bản chép $M65..$M70
+static bool     vrCalHmiOk     = false;              // đã đọc được $M65..$M70 ít nhất 1 lần
+static int16_t  aiLastPercent[3] = {0, 0, 0};        // % nguyên đang dùng (trễ VR_INT_HYST_X10)
+
+// Kênh firmware (0 gió, 1 trống, 2 gas) → vị trí ô min trong $M65..$M70 (thứ tự trên màn: gas, gió, trống)
+static const uint8_t VR_CAL_IDX[3] = {2, 4, 0};
+// Thứ tự lên màn W40141.. (gas, gió, trống) → kênh firmware
+static const uint8_t VR_SHOW_CH[3] = {2, 0, 1};
+static const uint32_t VR_PIN[3]    = {CH1_ANALOG, CH2_ANALOG, CH3_ANALOG};
+
+static float vrReadAvg(uint32_t pin) {
+    uint32_t sum = 0;
+    for (uint8_t i = 0; i < VR_OVERSAMPLE; i++) sum += analogRead(pin);
+    return (float)sum / (float)VR_OVERSAMPLE;
+}
+
+// Đọc + lọc cả 3 kênh mỗi vòng (kể cả kênh không theo núm: thợ vẫn xem được raw khi chỉnh mốc).
+static void vrSampleAll() {
+    for (uint8_t ch = 0; ch < 3; ch++) {
+        float x = vrReadAvg(VR_PIN[ch]);
+        if (!vrFiltInit) { vrFilt[ch] = x; continue; }
+        float a = fabsf(x - vrFilt[ch]) / VR_EMA_FULL_RAW;
+        if (a < VR_EMA_MIN) a = VR_EMA_MIN;
+        if (a > 1.0f) a = 1.0f;
+        vrFilt[ch] += a * (x - vrFilt[ch]);
+    }
+    vrFiltInit = true;
+}
+
+static uint16_t vrRawRounded(uint8_t ch) { return (uint16_t)(vrFilt[ch] + 0.5f); }
+
+// Mốc tay trên HMI cho kênh ch: true nếu cặp min/max hợp lệ.
+static bool vrCalManual(uint8_t ch, uint16_t *mn, uint16_t *mx) {
+    if (!vrCalHmiOk) return false;
+    uint16_t a = vrCalM[VR_CAL_IDX[ch]], b = vrCalM[VR_CAL_IDX[ch] + 1];
+    if (b > AI_CAL_MAX_RAW || b < a || (uint16_t)(b - a) < VR_CAL_MIN_SPAN) return false;
+    *mn = a; *mx = b;
+    return true;
+}
+
+// Mốc đang dùng cho kênh ch: tay (HMI) nếu hợp lệ, không thì tự học như v3.15. learn = cho tự học ở lần gọi này.
+// Trả false khi mốc tự học không hợp lệ (khi đó % phải = 0, như analogPercentFromRaw cũ).
+static bool vrCalRange(uint8_t ch, bool learn, uint16_t *mn, uint16_t *mx) {
+    if (vrCalManual(ch, mn, mx)) return true;
+    uint16_t *maxRef = (ch == 0) ? &CH1AInMax : (ch == 1) ? &CH2AInMax : &CH3AInMax;
+    if (learn) analogCalTrackRange(ch, vrRawRounded(ch), maxRef);
+    *mn = aiCalMinRaw[ch];
+    *mx = *maxRef;
+    return analogCalValidRange(*mn, *mx);
+}
+
+static int16_t vrPctX10Calc(float raw, uint16_t mn, uint16_t mx) {
+    if (mx <= mn) return 0;
+    float p = (raw - (float)mn) * 1000.0f / (float)(mx - mn);
+    if (p <= (float)VR_EDGE_X10) return 0;
+    if (p >= (float)(1000 - VR_EDGE_X10)) return 1000;
+    return (int16_t)(p + 0.5f);
+}
+
+// % nguyên cho điều khiển: đổi từng 1 %, trễ 0,6 % (không lật qua lại ở ranh), biên 0 / 100 chốt ngay.
+static int16_t vrPercentInt(uint8_t ch, int16_t x10) {
+    int16_t last = aiLastPercent[ch];
+    if (x10 <= 0) last = 0;
+    else if (x10 >= 1000) last = 100;
+    else if (abs(x10 - last * 10) >= VR_INT_HYST_X10) last = (int16_t)((x10 + 5) / 10);
+    aiLastPercent[ch] = last;
+    return last;
+}
+
+// Kênh đang theo núm: mốc (tự học chỉ chạy ở đây, như v3.15) → % nguyên.
+static int16_t vrPercent(uint8_t ch) {
+    uint16_t mn, mx;
+    if (!vrCalRange(ch, true, &mn, &mx)) { aiLastPercent[ch] = 0; return 0; }
+    return vrPercentInt(ch, vrPctX10Calc(vrFilt[ch], mn, mx));
+}
+
+// Đọc $M65..$M70 mỗi VR_CAL_READ_MS (gọi trong loop, sau rwMemHMI).
+void vrCalReadHMI() {
+    if (!VR_CAL_HMI) return;
+    static uint32_t last = 0;
+    if (vrCalHmiOk && millis() - last < VR_CAL_READ_MS) return;
+    last = millis();
+    if (nodeHMI.readHoldingRegisters(2000 + VR_CAL_M_FIRST, VR_CAL_M_COUNT) != nodeHMI.ku8MBSuccess) return;
+    for (uint8_t i = 0; i < VR_CAL_M_COUNT; i++) vrCalM[i] = nodeHMI.getResponseBuffer(i);
+    vrCalHmiOk = true;
+}
+
+// Lúc khởi động (sau analogCalLoadFromSD): HMI có 6 ô mà cả 6 = 0 → ghi mốc đang dùng lên cho thợ thấy số khởi điểm.
+void vrCalInitHMI() {
+    if (!VR_CAL_HMI) return;
+    vrCalReadHMI();
+    if (!vrCalHmiOk) return;
+    for (uint8_t i = 0; i < VR_CAL_M_COUNT; i++) if (vrCalM[i] != 0) return;
+    uint16_t v[VR_CAL_M_COUNT];
+    v[0] = aiCalMinRaw[2]; v[1] = CH3AInMax;     // gas
+    v[2] = aiCalMinRaw[0]; v[3] = CH1AInMax;     // gió
+    v[4] = aiCalMinRaw[1]; v[5] = CH2AInMax;     // trống
+    for (uint8_t i = 0; i < VR_CAL_M_COUNT; i++) nodeHMI.setTransmitBuffer(i, v[i]);
+    if (nodeHMI.writeMultipleRegisters(2000 + VR_CAL_M_FIRST, VR_CAL_M_COUNT) == nodeHMI.ku8MBSuccess) {
+        for (uint8_t i = 0; i < VR_CAL_M_COUNT; i++) vrCalM[i] = v[i];
+        if (enDebug) SerialComputer.println("VR CAL: wrote current range to HMI $M65..$M70");
+    }
+}
+
+// Raw + % ×10 lên W40141..W40146 mỗi VR_SHOW_MS khi có đổi (gọi trong loop, sau rwHMI_2).
+void vrShowHMI() {
+    if (!VR_CAL_HMI) return;
+    static uint32_t last = 0;
+    static uint16_t sent[6] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
+    if (millis() - last < VR_SHOW_MS) return;
+    last = millis();
+    uint16_t v[6];
+    bool diff = false;
+    for (uint8_t i = 0; i < 3; i++) {
+        uint8_t ch = VR_SHOW_CH[i];
+        uint16_t mn, mx;
+        bool ok = vrCalRange(ch, false, &mn, &mx);    // chỉ đọc mốc — tự học không chạy ở đây
+        v[i] = vrRawRounded(ch);
+        v[i + 3] = ok ? (uint16_t)vrPctX10Calc(vrFilt[ch], mn, mx) : 0;
+    }
+    for (uint8_t i = 0; i < 6; i++) if (v[i] != sent[i]) diff = true;
+    if (!diff) return;
+    for (uint8_t i = 0; i < 6; i++) nodeHMI.setTransmitBuffer(i, v[i]);
+    if (nodeHMI.writeMultipleRegisters(VR_SHOW_W_FIRST - 1, 6) == nodeHMI.ku8MBSuccess) {
+        for (uint8_t i = 0; i < 6; i++) sent[i] = v[i];
+    }
+}
 
 void analogConfig() {
     // Địa chỉ cho các module MCP4725
@@ -334,6 +455,7 @@ void analogOut() {
 // }
 
 void analogIn() {
+    vrSampleAll();   // v3.16.0: đọc + lọc cả 3 núm mỗi vòng (cả kênh không theo núm, để màn chỉnh mốc thấy raw)
 
     // ── Điều khiển lưu lượng không khí ──────────────────────────
     // Dò PID gió (factory tune, nút W40032) đang chạy → _ftTick() ĐỘC QUYỀN lái gió.
@@ -362,10 +484,7 @@ void analogIn() {
           if (!vrKnobGasAir()) {          // không có núm gió (hoặc thợ chuyển sang HMI): số từ nút +/−
             airflowPercent = constrain(airSpeed_R, 0, 100);
           } else {
-            int rawAirflowAI = analogRead(CH1_ANALOG);
-            analogCalTrackRange(0, (uint16_t)rawAirflowAI, &CH1AInMax);
-            smoothedAirflowAI = (alpha * rawAirflowAI) + (1 - alpha) * smoothedAirflowAI;
-            airflowPercent = analogPercentStable(0, (uint16_t)rawAirflowAI, smoothedAirflowAI, aiCalMinRaw[0], CH1AInMax);
+            airflowPercent = vrPercent(0);
           }
         } else if (naviSourceAIR == SOURCE_AI_PC) {
             airflowPercent = airflowPC;
@@ -379,10 +498,7 @@ void analogIn() {
       if (!vrKnobDrum()) {                // VR 2 / không VR: trống theo nút +/− trên HMI
         drumPercent = constrain(drumSpeed_R, 0, 100);
       } else {
-        int rawDrumAI = analogRead(CH2_ANALOG);
-        analogCalTrackRange(1, (uint16_t)rawDrumAI, &CH2AInMax);
-        smoothedDrumAI = (alpha * rawDrumAI) + (1 - alpha) * smoothedDrumAI;
-        drumPercent = analogPercentStable(1, (uint16_t)rawDrumAI, smoothedDrumAI, aiCalMinRaw[1], CH2AInMax);
+        drumPercent = vrPercent(1);
       }
     } else if (naviSourceDRUM == SOURCE_AI_PC) {
         drumPercent = drumPC;
@@ -395,10 +511,7 @@ void analogIn() {
       if (!vrKnobGasAir()) {
         gasPercent = constrain(burnerValue_R, 0, 100);
       } else {
-        int rawGasAI = analogRead(CH3_ANALOG);
-        analogCalTrackRange(2, (uint16_t)rawGasAI, &CH3AInMax);
-        smoothedGasAI = (alpha * rawGasAI) + (1 - alpha) * smoothedGasAI;
-        gasPercent = analogPercentStable(2, (uint16_t)rawGasAI, smoothedGasAI, aiCalMinRaw[2], CH3AInMax);
+        gasPercent = vrPercent(2);
       }
     } else if (naviSourceGAS == SOURCE_AI_PC) {
         gasPercent = gasPC;

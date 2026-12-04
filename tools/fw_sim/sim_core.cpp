@@ -356,7 +356,17 @@ int digitalRead(uint32_t p)
         return g_pin_out[p];
     return 1;                    // đầu vào kéo lên
 }
-int analogRead(uint32_t) { return 0; }
+// 04/12/2026 (v3.16.0 chỉnh mốc núm VR): 3 núm ảo, đơn vị count ADC 10 bit, kèm nhiễu ±2 count như ADC thật.
+// Chân theo board V400 (Define.h): PC3 gió (CH1), PC2 trống (CH2), PC1 gas (CH3). Lệnh: set vr_air|vr_drum|vr_gas <count>.
+static double g_vr[3] = {0, 0, 0};
+int analogRead(uint32_t p) {
+    int i = (p == (uint32_t)PC3) ? 0 : (p == (uint32_t)PC2) ? 1 : (p == (uint32_t)PC1) ? 2 : -1;
+    if (i < 0) return 0;
+    static uint32_t s = 12345u;
+    s = s * 1103515245u + 12345u;
+    int v = (int)(g_vr[i] + 0.5) + (int)((s >> 16) % 5) - 2;
+    return v < 0 ? 0 : (v > 1023 ? 1023 : v);
+}
 void analogWrite(uint32_t, int) {}
 void analogReadResolution(int) {}
 void analogWriteResolution(int) {}
@@ -807,12 +817,15 @@ static std::string sim_command(const std::string &cmd)
             if (v < 1.0 || v > 20.0) return "{\"loi\":\"toc 1..20\"}";
             doi_toc(v);
         }
+        else if (key == "vr_air") g_vr[0] = v;
+        else if (key == "vr_drum") g_vr[1] = v;
+        else if (key == "vr_gas") g_vr[2] = v;
         else if (key == "bt_fault") P.bt_fault = (int)v;
         else if (key == "et_fault") P.et_fault = (int)v;
         else return "{\"loi\":\"khoa la\"}";
         return "{\"ok\":1}";
     }
-    return "{\"loi\":\"lenh: status | set amb|et|bt|drum_wall|hopper_kg|beans_kg|flame_fault|bt_fault|et_fault|toc <so>\"}";
+    return "{\"loi\":\"lenh: status | set amb|et|bt|drum_wall|hopper_kg|beans_kg|flame_fault|bt_fault|et_fault|toc|vr_air|vr_drum|vr_gas <so>\"}";
 }
 
 static void ctl_thread()

@@ -16,6 +16,9 @@
  *   lúc DROP. Áp cho MỌI máy dựng từ v3.15.3.
  * v3.15.4 (29/11/2026): dò PID gió / áp hút (nút W40032) kéo dài đúng 5 phút (chủ máy "đẩy lên 5 phút đi"):
  *   chờ đầu 45 s + 51 bước × 5 s, lấy mẫu Pa 3 s cuối mỗi bước (trước 15 s + 51 × 3 s = 2:48). PID_Airflow.h.
+ * v3.16.0 (04/12/2026): núm VR — mốc min / max raw khai trên HMI ($M65..$M70, tắt tự học kênh đó), raw + % lẻ 0,1
+ *   lên W40141..W40146; đọc 16 mẫu + lọc tự thích nghi, % đổi từng 1 % không rung (AnalogConfig.h). Máy không áp hút
+ *   bấm dò PID gió → từ chối (trước: gió ép 0 % rồi quét 5 phút, bỏ qua núm).
  * Cấu hình hiện tại (20/09/2026) — firmware v3.12.0: máy 30 kg tự động rang cacao,
  *   mã hồ sơ M03 (docs/config/config-30kg-cacao-M03.md). CÓ loader (đầu cân
  *   Bluetooth), CÓ vacuum (cảm biến áp đấu ACI biến tần GIÓ slave 5), CÓ biến tần

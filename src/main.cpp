@@ -66,6 +66,7 @@ void setup() {
   checkError();  // pushes 301-320 + STT_SYSTEM_READY at end
   analogCalLoadFromSD();
   rwMemHMI();
+  vrCalInitHMI();        // v3.16.0: HMI có ô mốc núm $M65..$M70 mà đang trống → ghi mốc đang dùng lên
   ModbusSlaveConfig();
   pcLinkInit();          // cấp dãy register liền khối cho app OTL Roast Lab (dùng chung mbs)
   pidLoadFromSD();
@@ -138,12 +139,14 @@ void loop() {
   mbs.task();
   profTock(PF_COIL);
   rwMemHMI();
+  vrCalReadHMI();          // v3.16.0: mốc núm $M65..$M70 (mỗi 500 ms)
   mcOptService();          // chốt $M62 khi máy đứng yên; chưa cấu hình thì chặn gas / Start / làm nóng
   mbs.task();
   profTock(PF_MEM);
   rwHMI_1();          // đã có mbs.task() bên trong (Modbus_Master.h)
   profTock(PF_HMI1);
   rwHMI_2();
+  vrShowHMI();             // v3.16.0: raw + % lẻ 3 núm lên W40141..W40146 (mỗi 150 ms khi đổi)
   mbs.task();
   profTock(PF_HMI2);
 
