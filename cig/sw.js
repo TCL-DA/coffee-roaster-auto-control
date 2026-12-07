@@ -55,12 +55,14 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('message', (e) => {
   const d = e.data || {};
   const tra = (m) => e.source && e.source.postMessage(m);
+  // 07/12: lỗi (IndexedDB, importKey…) cũng phải trả lời, kèm 'loi' — im lặng là trang quay mãi "đang mở mô hình"
+  const lam = (traLoi, viec) => e.waitUntil(viec().catch((err) => tra({ loai: traLoi, loi: String(err && err.message || err) })));
   if (d.loai === 'khoa') {
-    e.waitUntil((async () => { await luuKhoa(d.raw); khoa = null; await layKhoa(); tra({ loai: 'san-sang' }); })());
+    lam('san-sang', async () => { await luuKhoa(d.raw); khoa = null; if (!(await layKhoa())) throw new Error('không cất được khoá'); tra({ loai: 'san-sang' }); });
   } else if (d.loai === 'khoa-lai') {
-    e.waitUntil((async () => { khoa = null; hetHan = 0; await xoaKhoa(); tra({ loai: 'da-khoa' }); })());
+    lam('da-khoa', async () => { khoa = null; hetHan = 0; await xoaKhoa(); tra({ loai: 'da-khoa' }); });
   } else if (d.loai === 'hoi') {
-    e.waitUntil((async () => tra({ loai: 'tra-loi', coKhoa: !!(await layKhoa()) }))());
+    lam('tra-loi', async () => tra({ loai: 'tra-loi', coKhoa: !!(await layKhoa()) }));
   }
 });
 

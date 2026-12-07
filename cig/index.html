@@ -123,16 +123,28 @@
     return true;
   };
   if (!('serviceWorker' in navigator)) { bao('Trình duyệt này không mở được trang (thiếu Service Worker). Dùng Chrome, Edge hoặc Safari bản mới.', 'loi'); return; }
-  const sanSang = navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => navigator.serviceWorker.ready).then((r) => r.active);
+  const sanSang = navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => navigator.serviceWorker.ready);
+  // 07/12: KHÔNG giữ sẵn r.active lúc mở trang — sw.js mới đổi thì bản cũ nghỉ, gửi vào bản cũ là chờ mãi.
+  // Mỗi lần gửi lấy bản đang chạy; 2,5 s chưa nghe trả lời thì gửi lại (tối đa 4 lần) rồi báo lỗi.
   const hoi = async (m, cho) => {
-    const sw = await sanSang;
-    return new Promise((res) => {
-      const nghe = (e) => { if (e.data && e.data.loai === cho) { navigator.serviceWorker.removeEventListener('message', nghe); res(e.data); } };
+    const reg = await sanSang;
+    return new Promise((res, rej) => {
+      let lan = 0, hen = 0;
+      const nghe = (e) => {
+        if (!(e.data && e.data.loai === cho)) return;
+        clearTimeout(hen); navigator.serviceWorker.removeEventListener('message', nghe); res(e.data);
+      };
       navigator.serviceWorker.addEventListener('message', nghe);
-      sw.postMessage(m);
+      const gui = () => {
+        if (++lan > 4) { navigator.serviceWorker.removeEventListener('message', nghe); rej(new Error('trình duyệt không phản hồi, tải lại trang (F5) rồi gõ lại')); return; }
+        const sw = reg.active || navigator.serviceWorker.controller;
+        if (sw) sw.postMessage(m);
+        hen = setTimeout(gui, 2500);
+      };
+      gui();
     });
   };
-  hoi({ loai: 'hoi' }, 'tra-loi').then((d) => { if (d.coKhoa) diTrang(); });
+  hoi({ loai: 'hoi' }, 'tra-loi').then((d) => { if (d.coKhoa) diTrang(); }).catch(() => { /* chưa có khoá thì cứ ở trang nhập mã */ });
 
   // Argon2id ~1 s, 64 MB — chạy trong Worker để trang không khựng
   function danKhoa(mk, g) {
@@ -182,8 +194,11 @@
       ghiSai({ n: 0, den: 0 });
       pin.classList.add('dung');
       bao('Đúng mã — đang mở mô hình…', 'dang');
-      await hoi({ loai: 'khoa', raw }, 'san-sang');
+      const sv = await hoi({ loai: 'khoa', raw }, 'san-sang');
+      if (sv.loi) throw new Error('trình duyệt không cất được khoá (' + sv.loi + '). Tải lại trang (F5) rồi gõ lại');
       diTrang();
+      // Canh: 10 s chưa sang được trang mô hình thì nói rõ, không để vòng quay chạy mãi
+      setTimeout(() => bao('Mở mô hình lâu bất thường — tải lại trang (F5). Vẫn kẹt thì đóng tab, mở lại link.', 'loi'), 10000);
     } catch (err) {
       bao('Không mở được: ' + err.message, 'loi');
     } finally {
