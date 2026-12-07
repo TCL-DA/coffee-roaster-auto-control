@@ -70,7 +70,10 @@ font:500 13px Inter,system-ui,sans-serif;padding:8px 14px;border:1px solid #0b0d
 border-radius:0;cursor:pointer">Khoá lại</button><script>(function(){var b=document.getElementById('__khoa_lai');
 b.onclick=function(){navigator.serviceWorker.ready.then(function(r){navigator.serviceWorker.addEventListener('message',
 function(e){if(e.data&&e.data.loai==='da-khoa')location.replace('./');});r.active.postMessage({loai:'khoa-lai'});});};
-var con=__CON_MS__;if(con>0)setTimeout(function(){b.onclick();},Math.min(con,2147483000));})();</script>`;
+var con=__CON_MS__;if(con>0)setTimeout(function(){b.onclick();},Math.min(con,2147483000));
+var cuoi=Date.now();['pointerdown','pointermove','keydown','wheel','touchstart'].forEach(function(t){addEventListener(t,function(){cuoi=Date.now();},{capture:true,passive:true});});
+setInterval(function(){if(Date.now()-cuoi>__RANH_MS__)b.onclick();},30000);})();</script>`;
+const RANH_MS = 60 * 60 * 1000;   // bỏ máy không thao tác 60 phút -> tự khoá lại
 
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
@@ -82,6 +85,11 @@ self.addEventListener('fetch', (e) => {
   const laAnh = rel.startsWith('anh/') && /\.(jpg|js|glb)$/.test(rel); // glb: mô hình 3D (bao cà phê)
   const laMoHinh = rel.endsWith('.glb');
   if (!laTrang && !laAnh) return;
+  // Không cho nhúng trang vào iframe / object của trang khác (lấy nội dung qua khung)
+  if (['iframe', 'frame', 'object', 'embed'].includes(e.request.destination)) {
+    e.respondWith(new Response('', { status: 403 }));
+    return;
+  }
   // Mô hình 3D chỉ trả cho trang (fetch có header X-CIG-Tai); gõ thẳng đường dẫn / tải trực tiếp -> 403
   if (laMoHinh && e.request.headers.get('X-CIG-Tai') !== '1') {
     e.respondWith(new Response('', { status: 403 }));
@@ -102,8 +110,10 @@ self.addEventListener('fetch', (e) => {
       return veCua();
     }
     if (laTrang) {
-      const html = new TextDecoder().decode(ro).replace('</body>', NUT.replace('__CON_MS__', String(Math.max(1000, hetHan - Date.now()))) + '</body>');
-      return new Response(html, { headers: { 'Content-Type': LOAI['.html'], 'Cache-Control': 'no-store' } });
+      const html = new TextDecoder().decode(ro).replace('</body>', NUT.replace('__CON_MS__', String(Math.max(1000, hetHan - Date.now()))).replace('__RANH_MS__', String(RANH_MS)) + '</body>');
+      return new Response(html, { headers: { 'Content-Type': LOAI['.html'], 'Cache-Control': 'no-store',
+        'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'", 'Referrer-Policy': 'no-referrer',
+        'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai' } });
     }
     if (laMoHinh) {
       // Xáo byte (XOR) trước khi đưa cho trang: lưu từ tab Network về sẽ không mở được. Khoá trùng KHOA_XAO trong trang.
