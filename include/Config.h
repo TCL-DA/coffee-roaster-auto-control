@@ -21,6 +21,8 @@
  *   bấm dò PID gió → từ chối (trước: gió ép 0 % rồi quét 5 phút, bỏ qua núm).
  * v3.16.1 (04/12/2026): CẤM tự học mốc núm (chủ máy: "cấm board tự học mà lấy min max do mình tự cài") — chỉ dùng
  *   Min / Max trên HMI; ô 0/0 hoặc vô lý → dải cố định (/ai_cal.txt cũ chỉ đọc, mặc định board). Không ghi /ai_cal.txt.
+ * v3.16.2 (07/12/2026): SCALE_SERIAL_BAUD ghi đè được từ env. Env may6kg_vixi = may6kg + đầu cân 1200 baud (máy VIXI,
+ *   code gốc 69/71_Auto_VIXI_Scale mở cân ở 1200). Máy khác vẫn 2400, mã máy không đổi.
  * Cấu hình hiện tại (20/09/2026) — firmware v3.12.0: máy 30 kg tự động rang cacao,
  *   mã hồ sơ M03 (docs/config/config-30kg-cacao-M03.md). CÓ loader (đầu cân
  *   Bluetooth), CÓ vacuum (cảm biến áp đấu ACI biến tần GIÓ slave 5), CÓ biến tần
@@ -138,7 +140,9 @@
 #define MACHINE_RS485_BAUD                38400UL   // env có thể ghi đè bằng build_flags (máy điện kiểu 1 kg: 9600)
 #endif
 #define DEBUG_SERIAL_BAUD                 9600UL
-#define SCALE_SERIAL_BAUD                 2400UL
+#ifndef SCALE_SERIAL_BAUD
+#define SCALE_SERIAL_BAUD                 2400UL    // env ghi đè được (máy VIXI: 1200, env may6kg_vixi)
+#endif
 #define ARTISAN_MODBUS_BAUD_DEFAULT       9600UL    // CMS 12kg Auto — CHƯA XÁC NHẬN (bản 6kg dùng 38400); HMI cài modbusBaud_R vẫn ghi đè được
 
 // ---------------------------------------------------------------------------
