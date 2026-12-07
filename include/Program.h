@@ -579,6 +579,7 @@ void sdRead(){
                 pclProfOk = 0;   //PC_Link: đang nạp, app chờ prof_ok
                 sdProfileLoadFailStatus = STT_SD_LOAD_FAIL;
                 sdMaxGasLoaded = -1;   // reset: profile không có MaxGas thì giữ -1, không áp giá trị cũ
+                sdProfileHasDrum = false;   // v3.16.4: chỉ bật khi CHÍNH tệp này có dòng trống > 0 (xem 2 parser)
                 strProfileName[0] = '\0';
         setMachineStatus(STT_SD_LOADING_PROFILE);
                 // Thử mở .csv trước (format mới), nếu không có thì dùng .txt cũ
@@ -712,6 +713,7 @@ void sdRead(){
                                     sdAirflow[sdTempTi]        = sdTempAir;
                                     sdGas[sdTempTi]            = sdTempGas;
                                     sdDrum[sdTempTi]           = sdTempDrum;
+                                    if (sdTempDrum > 0) sdProfileHasDrum = true;
                                     // NOTE: ROR isn't present in the TSV/CSV format used here, keep 0 as placeholder
                                     sdVacuumSetFlag[sdTempTi]  = sdTempVacFlag;
                                     sdVacuumSetpoint[sdTempTi] = sdTempVacSP;
@@ -839,6 +841,7 @@ void sdRead(){
                                             sdAirflow[sdTempTi]        = sdTempAir;
                                             sdGas[sdTempTi]            = sdTempGas;
                                             sdDrum[sdTempTi]           = sdTempDrum;
+                                            if (sdTempDrum > 0) sdProfileHasDrum = true;
                                             sdVacuumSetFlag[sdTempTi]  = sdTempVacFlag;
                                             sdVacuumSetpoint[sdTempTi] = sdTempVacSP;
                                             if (!txtCoSo || sdTempTi > txtLastTi) txtLastTi = sdTempTi;
@@ -1000,6 +1003,49 @@ void sdRead(){
 // Profile có thể tự bật vacuum PID giữa mẻ; khi xong phải trả về đúng trạng thái ban đầu:
 // trước rang TẮT → sau rang tắt lại; trước rang BẬT sẵn → sau rang giữ bật.
 static uint8_t roastVacFlagSaved = 0;
+
+// v3.16.5 (07/12/2026, chủ máy): rang AUTO ghi số gió / áp hút / trống của hồ sơ thẳng vào ô cài trên HMI mỗi giây ->
+// xong mẻ máy đứng ở số của hồ sơ chứ không về mức khách cài trước mẻ (vd 80 % / 100 Pa). Lưu 3 số lúc bắt đầu mẻ
+// AUTO, trả lại sau XẢ hoặc DỪNG. CHỈ firmware, không đụng hồ sơ: mẻ AUTO không ghi tệp hồ sơ (chỉ STT_PROGRAM_SAVE
+// ghi), mảng sd*[] không bị sửa, và việc trả lại chạy SAU sdRead() của vòng kế — dòng DROP (nếu có) đã ghi xong.
+static bool    roastSetSaved      = false;
+static bool    roastRestorePending = false;
+static uint16_t roastAirSaved     = 0;
+static uint16_t roastDrumSaved    = 0;
+static uint16_t roastVacSpSaved   = 0;
+
+static void roastSettingsSave(){
+    roastAirSaved   = airSpeed_R;
+    roastDrumSaved  = drumSpeed_R;
+    roastVacSpSaved = vacuumSetpoint_R;
+    roastSetSaved   = true;
+    roastRestorePending = false;
+}
+
+static void roastSettingsRestore(){
+    roastRestorePending = false;
+    if (!roastSetSaved) return;
+    roastSetSaved = false;
+    const int16_t air = constrain((int16_t)roastAirSaved, 0, 100);
+    airSpeed_R = air; airSpeed_R_CP = air;
+    if (!vrKnobGasAir()) airflowPercent = air;
+    nodeHMI.writeSingleRegister(airSpeed_W + 2000, air);
+    if (MACHINE_HAS_DRUM_SPEED_CONTROL) {
+        const int16_t drum = constrain((int16_t)roastDrumSaved, 0, 100);
+        drumSpeed_R = drum; drumSpeed_R_CP = drum;
+        if (!vrKnobDrum()) drumPercent = drum;
+        drumHzTiEn = 1;
+        nodeHMI.writeSingleRegister(drumSpeed_W + 2000, drum);
+    }
+#if MACHINE_HAS_VACUUM_SENSOR
+    if (optVacuum()) {
+        vacuumSetpoint_R = roastVacSpSaved; vacuumSetpoint_R_CP = roastVacSpSaved;
+        nodeHMI.writeSingleRegister(vacuumSetpoint_W + 2000, roastVacSpSaved);
+        if (vacuumSetFlag_R == 1) pidAirflowReset();
+    }
+#endif
+    if (enDebug) SerialComputer.println("Auto roast end: air/drum/vacuum settings restored");
+}
 
 // Kẹp bậc bù về trần của pha. Giữ đúng phép so sánh ">=" của bản gốc.
 static inline int16_t calibClampStep(int16_t step, int16_t limit){
@@ -1236,7 +1282,14 @@ void calibProgram(){
     airflowPercent = sdAirflow[lastTimeSD];
 #endif
     gasPercent  = sdGas[lastTimeSD];   //Gas
-    drumPercent = sdDrum[lastTimeSD];  //Trống
+    if (sdProfileHasDrum) {
+        drumPercent = sdDrum[lastTimeSD];  //Trống theo hồ sơ
+    } else {
+        // 07/12/2026 (máy VIXI): hồ sơ đời cũ không có số trống -> trống theo núm / nút +/− như rang tay
+        // (thợ chỉnh được giữa mẻ). Số đó cũng là 0 thì giữ tốc độ đang chạy, không dừng trống.
+        int16_t drumTay = vrKnobDrum() ? (int16_t)vrPercent(1) : (int16_t)constrain(drumSpeed_R, 0, 100);
+        if (drumTay > 0) drumPercent = drumTay;
+    }
     nodeHMI.writeSingleRegister(drumSpeed_W + 2000, drumPercent);
     if (!MACHINE_HAS_GAS_CONTROL) gasPercent = 0;
     if (!MACHINE_HAS_DRUM_SPEED_CONTROL) drumPercent = 0;
@@ -2020,6 +2073,9 @@ void programScan(){
     //Đọc dữ liệu thẻ nhớ
     sdRead();
 
+    // v3.16.5: trả số cài trước mẻ AUTO — sau sdRead() để không lọt vào dòng ghi thẻ, sau calibProgram() để không bị ghi đè
+    if(roastRestorePending && !sdLogDataEn) roastSettingsRestore();
+
     if(START_BTN_R == 1){
         switch(progStep){
             case STP_DATA:
@@ -2027,6 +2083,8 @@ void programScan(){
 #if MACHINE_HAS_VACUUM_SENSOR
                 roastVacFlagSaved = vacuumSetFlag_R;  // lưu trạng thái vacuum PID trước rang (khôi phục lúc DROP/abort)
 #endif
+                if(progStatus == STT_PROGRAM_AUTO) roastSettingsSave();   // v3.16.5: gió % / Pa / trống trước mẻ AUTO
+                else roastSetSaved = false;
                 // Áp trần gas từ profile CHỈ khi rang AUTO (profile không có MaxGas → sdMaxGasLoaded=-1 → bỏ qua)
                 if(progStatus == STT_PROGRAM_AUTO && sdMaxGasLoaded >= 0 && sdMaxGasLoaded <= 100){
                     maxGasSet_R = sdMaxGasLoaded;
@@ -2555,6 +2613,7 @@ void programScan(){
                 vacuumSetFlag_R = roastVacFlagSaved;  // khôi phục vacuum PID về trạng thái trước rang
                 nodeHMI.writeSingleRegister(vacuumSetFlag_W + 2000, vacuumSetFlag_R);
 #endif
+                if(roastSetSaved) roastRestorePending = true;   // v3.16.5: trả gió / Pa / trống ở vòng kế (sau khi ghi dòng DROP)
 
                 //Bật cooling&mixer nếu nhập số lớn hơn 0
                 if(coolTimer_R>0&&coolStep==0) coolStep = COOL_STEP_COOLING; 
@@ -2624,6 +2683,7 @@ void programScan(){
             vacuumSetFlag_R = roastVacFlagSaved;  // khôi phục vacuum PID về trạng thái trước rang
             nodeHMI.writeSingleRegister(vacuumSetFlag_W + 2000, vacuumSetFlag_R);
 #endif
+            if(roastSetSaved) roastRestorePending = true;   // v3.16.5: bấm Dừng giữa mẻ AUTO cũng trả số cài trước mẻ
 
             trendStopCancel();
             setTrendSample(0);  //Turn off trend graph sample

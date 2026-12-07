@@ -26,6 +26,12 @@
  * v3.16.3 (07/12/2026): máy VIXI là board V400 (chủ máy) — env may6kg_vixi thôi kế thừa -DV300 của may6kg.
  *   ⛔ Bản v3.16.2 VIXI dựng cho V300: KHÔNG nạp vào board V400 (PA0 = đèn lỗi bên V300 nhưng là relay gas Y0 bên V400,
  *   UART Modbus / máy tính đảo nhau). Mã nguồn không đổi; may6kg (M10, V300) không đổi.
+ * v3.16.4 (07/12/2026): hồ sơ ghi bằng firmware đời cũ không lưu tốc độ trống (cột trống toàn 0) -> rang AUTO ép trống
+ *   về 0 % (máy VIXI). Nay hồ sơ không có số trống thì AUTO chạy trống theo núm / nút +/− như rang tay; số đó cũng 0
+ *   thì giữ tốc độ đang chạy. Hồ sơ có số trống: vẫn phát lại như cũ.
+ * v3.16.5 (07/12/2026): rang AUTO xong (XẢ hoặc DỪNG) trả gió %, điểm đặt áp hút Pa, tốc độ trống về số khách cài
+ *   TRƯỚC mẻ (trước đây đứng ở số của hồ sơ tại giây xả). Chỉ firmware: không đụng hồ sơ / tệp SD, không cần nạp HMI.
+ *   Rang lưu chương trình không đổi.
  * Cấu hình hiện tại (20/09/2026) — firmware v3.12.0: máy 30 kg tự động rang cacao,
  *   mã hồ sơ M03 (docs/config/config-30kg-cacao-M03.md). CÓ loader (đầu cân
  *   Bluetooth), CÓ vacuum (cảm biến áp đấu ACI biến tần GIÓ slave 5), CÓ biến tần

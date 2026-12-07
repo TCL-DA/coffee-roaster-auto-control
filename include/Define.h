@@ -1163,6 +1163,9 @@ int16_t  sdVacuumSetpoint[PROFILE_MAX_SECONDS];  // vacuumSetpoint (Pa) each sec
 // xả → BT không bao giờ chạm DROP_PRO_R, auto-drop không kích, mẻ treo.
 // Xem docs/plan/2026-09-10-auto-stall-cuoi-me.md mục 2.
 uint16_t sdProfileEndTi = 0;
+// 07/12/2026 (máy VIXI): hồ sơ ghi bằng firmware đời cũ KHÔNG lưu tốc độ trống -> cột trống toàn 0.
+// false = hồ sơ không có số trống: rang AUTO giữ tốc độ trống thợ đang cài, KHÔNG ép trống về 0 %.
+bool sdProfileHasDrum = false;
 
 #define sdTempTi      sdTempData[0] //Temp assign - Time - Sd
 #define sdTempBT      sdTempData[1] //Temp assign - BT - Sd
