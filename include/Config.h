@@ -23,6 +23,9 @@
  *   Min / Max trên HMI; ô 0/0 hoặc vô lý → dải cố định (/ai_cal.txt cũ chỉ đọc, mặc định board). Không ghi /ai_cal.txt.
  * v3.16.2 (07/12/2026): SCALE_SERIAL_BAUD ghi đè được từ env. Env may6kg_vixi = may6kg + đầu cân 1200 baud (máy VIXI,
  *   code gốc 69/71_Auto_VIXI_Scale mở cân ở 1200). Máy khác vẫn 2400, mã máy không đổi.
+ * v3.16.3 (07/12/2026): máy VIXI là board V400 (chủ máy) — env may6kg_vixi thôi kế thừa -DV300 của may6kg.
+ *   ⛔ Bản v3.16.2 VIXI dựng cho V300: KHÔNG nạp vào board V400 (PA0 = đèn lỗi bên V300 nhưng là relay gas Y0 bên V400,
+ *   UART Modbus / máy tính đảo nhau). Mã nguồn không đổi; may6kg (M10, V300) không đổi.
  * Cấu hình hiện tại (20/09/2026) — firmware v3.12.0: máy 30 kg tự động rang cacao,
  *   mã hồ sơ M03 (docs/config/config-30kg-cacao-M03.md). CÓ loader (đầu cân
  *   Bluetooth), CÓ vacuum (cảm biến áp đấu ACI biến tần GIÓ slave 5), CÓ biến tần
