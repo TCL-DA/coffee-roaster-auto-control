@@ -107,8 +107,8 @@
     $('#nut').disabled = true; mkO.disabled = true;
     bao('Trình duyệt tự động không được mở trang này.', 'loi'); return;
   }
-  // Gõ sai nhiều lần: từ lần sai thứ 5 phải chờ 30 s, mỗi lần sai tiếp gấp đôi (tối đa 15 phút)
-  const SAI_KEY = 'pa6-sai', SAI_TU = 5;
+  // Gõ sai nhiều lần: từ lần sai thứ 5 chờ 10 s, KHÔNG tăng (Thành chốt 10/12/2026: chờ tối đa 10 s)
+  const SAI_KEY = 'pa6-sai-10s', SAI_TU = 5;
   const docSai = () => { try { return JSON.parse(localStorage.getItem(SAI_KEY)) || { n: 0, den: 0 }; } catch { return { n: 0, den: 0 }; } };
   const ghiSai = (v) => { try { localStorage.setItem(SAI_KEY, JSON.stringify(v)); } catch { /* chế độ ẩn danh */ } };
   const conCho = () => Math.max(0, docSai().den - Date.now());
@@ -180,7 +180,7 @@
       try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: kiem.slice(0, 12) }, k, kiem.slice(12)); }
       catch {
         const s = docSai(); s.n += 1;
-        if (s.n >= SAI_TU) s.den = Date.now() + Math.min(15 * 60e3, 30e3 * 2 ** (s.n - SAI_TU));
+        if (s.n >= SAI_TU) s.den = Date.now() + 10e3;
         ghiSai(s);
         if (!baoCho()) bao('Sai mật khẩu, gõ lại nhé.', 'loi');
         pin.classList.remove('sai'); void pin.offsetWidth; pin.classList.add('sai');
