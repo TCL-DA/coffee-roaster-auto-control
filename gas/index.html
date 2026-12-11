@@ -161,7 +161,8 @@
     .chip input:checked + span { background: var(--den); color: var(--giay); }
     .chip input:checked + span small { color: var(--tro); }
     .chip input:focus-visible + span { outline: 3px solid var(--cam); outline-offset: 3px; }
-    .o-nhanh { grid-template-columns: repeat(5, 1fr); }
+    .o-nhanh { grid-template-columns: repeat(6, 1fr); }
+    .kq.kq7 { grid-template-columns: repeat(7, 1fr); }
     .o-check { box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-height: 48px; border: 1px solid var(--den); border-radius: 4px;
       padding: 8px 14px; background: var(--giay); cursor: pointer; font-size: 15px; font-weight: 600; }
     .o-check input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: #000; margin: 0; flex: none; }
@@ -223,6 +224,8 @@
       .kq { grid-template-columns: repeat(3, 1fr); }
       .kq > div:nth-child(4) { border-left: 0; }
       .kq > div:nth-child(n+4) { border-top: 1px solid var(--den); }
+      .kq.kq7 { grid-template-columns: repeat(3, 1fr); }
+      .kq.kq7 > div:nth-child(7) { border-left: 0; grid-column: 1 / -1; }
       .c3 { grid-template-columns: 1fr; }
       .nav nav { display: none; }
       .nav .w { justify-content: space-between; }
@@ -245,6 +248,8 @@
       .kq > div:nth-child(odd) { border-left: 0; }
       .kq > div:nth-child(4) { border-left: 1px solid var(--den); }
       .kq > div:nth-child(n+3) { border-top: 1px solid var(--den); }
+      .kq.kq7 { grid-template-columns: repeat(2, 1fr); }
+      .kq.kq7 > div:nth-child(7) { grid-column: 1 / -1; }
       .the { padding: 20px; }
       /* Bảng nhiều cột thành thẻ trên điện thoại */
       table.the-dt thead { display: none; }
@@ -337,19 +342,21 @@
         <div class="o-nhap o-nhanh">
           <div class="o"><label for="qLoad">Lửa máy rang</label><input id="qLoad" type="number" min="1" max="100" step="5" value="60" inputmode="decimal" aria-describedby="qLoadDv" /><span class="dvi" id="qLoadDv">% công suất, trung bình</span></div>
           <div class="o"><label for="qHours">Giờ chạy/ngày</label><input id="qHours" type="number" min="0.5" max="24" step="0.5" value="8" inputmode="decimal" aria-describedby="qHoursDv" /><span class="dvi" id="qHoursDv">giờ (1 ca = 8 giờ)</span></div>
+          <div class="o"><label for="qDays">Ngày chạy/tháng</label><input id="qDays" type="number" min="1" max="31" step="1" value="26" inputmode="decimal" aria-describedby="qDaysDv" /><span class="dvi" id="qDaysDv">ngày (nghỉ chủ nhật = 26)</span></div>
           <div class="o"><span class="nhan-o" id="qABNhan">Máy đốt khói</span><label class="o-check" for="qAB"><input id="qAB" type="checkbox" checked aria-describedby="qABNhan" /> Có dùng</label></div>
           <div class="o"><label for="qABkW">Công suất đốt khói</label><input id="qABkW" type="number" min="0" max="1000" step="1" value="25" placeholder="25" inputmode="decimal" aria-describedby="qABkWDv" /><span class="dvi" id="qABkWDv">kW, tối đa · mặc định 25</span></div>
           <div class="o"><label for="qABLoad">Lửa máy đốt khói</label><input id="qABLoad" type="number" min="1" max="100" step="5" value="50" inputmode="decimal" aria-describedby="qABLoadDv" /><span class="dvi" id="qABLoadDv">% công suất, trung bình</span></div>
         </div>
         <p class="o loi-nhap" id="qLoi" role="alert"></p>
 
-        <div class="kq" aria-live="polite">
+        <div class="kq kq7" aria-live="polite">
           <div><div class="nhan">Đầu đốt máy rang</div><span class="so" data-q="roastKw">-</span><span class="dv"> kW</span></div>
           <div><div class="nhan">Máy rang tối đa</div><span class="so" data-q="roastKg">-</span><span class="dv"> kg/h</span></div>
           <div><div class="nhan">Máy đốt khói</div><span class="so" data-q="abKw">-</span><span class="dv" data-q="abDv"> kW</span></div>
           <div class="kq-tong"><div class="nhan">Tổng tối đa</div><span class="so" data-q="totalKg">-</span><span class="dv"> kg/h</span><div class="phu"><span data-q="totalM3">-</span>&nbsp;m³/h</div></div>
           <div><div class="nhan">Trung bình</div><span class="so" data-q="avgKg">-</span><span class="dv"> kg/h</span></div>
           <div><div class="nhan">Mỗi ngày</div><span class="so" data-q="dayKg">-</span><span class="dv"> kg</span><div class="phu"><span data-q="dayBinh">-</span>&nbsp;bình <span data-q="binhKg">48</span>&nbsp;kg</div></div>
+          <div><div class="nhan">Mỗi tháng</div><span class="so" data-q="monthKg">-</span><span class="dv"> kg</span><div class="phu"><span data-q="monthBinh">-</span>&nbsp;bình · <span data-q="monthDays">26</span>&nbsp;ngày</div></div>
         </div>
         <div class="roi" id="qTomTat" aria-live="polite">-</div>
       </div>
@@ -358,7 +365,7 @@
       <p class="phu">Cùng mức lửa, giờ chạy và giả thiết gas ở trên. Bấm một dòng để chọn máy đó.</p>
       <div class="the bang">
         <table id="qBang" class="the-dt">
-          <thead><tr><th scope="col">Máy</th><th scope="col">Mẻ tối đa</th><th scope="col">Đầu đốt</th><th scope="col">Máy rang tối đa</th><th scope="col">Máy đốt khói</th><th scope="col">Tổng tối đa</th><th scope="col">Gas mỗi ngày</th></tr></thead>
+          <thead><tr><th scope="col">Máy</th><th scope="col">Đầu đốt</th><th scope="col">Máy rang tối đa</th><th scope="col">Máy đốt khói</th><th scope="col">Tổng tối đa</th><th scope="col">Gas mỗi ngày</th><th scope="col">Gas mỗi tháng</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -816,7 +823,7 @@
       ]);
       const MAY_MAC_DINH = 'otl-30';
       const AB_KW_MAC_DINH = 25;
-      const GIOI_HAN = Object.freeze({ load: [1, 100], hours: [0.5, 24], abKw: [0, 1000], abLoad: [1, 100] });
+      const GIOI_HAN = Object.freeze({ load: [1, 100], hours: [0.5, 24], days: [1, 31], abKw: [0, 1000], abLoad: [1, 100] });
       let mayDangChon = MAY.find((m) => m.id === MAY_MAC_DINH);
 
       function setQ(name, text) {
@@ -842,12 +849,16 @@
         const dayKg = avgKg * opt.hours;
         const binh = values.cylinder > 0 ? dayKg / values.cylinder : 0;
         const tien = values.cylinder > 0 ? dayKg * values.gasPrice / values.cylinder : 0;
-        return { rang, abKw, ab, totalKg, totalM3, avgKg, dayKg, binh, tien };
+        const days = opt.days > 0 ? opt.days : 26;
+        const monthKg = dayKg * days;
+        const monthBinh = values.cylinder > 0 ? monthKg / values.cylinder : 0;
+        return { rang, abKw, ab, totalKg, totalM3, avgKg, dayKg, binh, tien, days, monthKg, monthBinh, monthTien: tien * days };
       }
 
       function docTuyChon() {
         const load = docSoTrongKhoang('qLoad', GIOI_HAN.load, 60);
         const hours = docSoTrongKhoang('qHours', GIOI_HAN.hours, 8);
+        const days = docSoTrongKhoang('qDays', GIOI_HAN.days, 26);
         const abLoad = docSoTrongKhoang('qABLoad', GIOI_HAN.abLoad, 50);
         const coAB = !!(byId('qAB') && byId('qAB').checked);
         const abEl = byId('qABkW');
@@ -855,10 +866,11 @@
         const loi = [];
         if (!load.hopLe) loi.push('mức lửa máy rang phải từ 1 đến 100 %');
         if (!hours.hopLe) loi.push('giờ chạy phải từ 0,5 đến 24 giờ');
+        if (!days.hopLe) loi.push('ngày chạy mỗi tháng phải từ 1 đến 31');
         if (coAB && !abLoad.hopLe) loi.push('mức lửa máy đốt khói phải từ 1 đến 100 %');
         if (coAB && !abKw.hopLe && !abKw.rong) loi.push('công suất máy đốt khói phải từ 0 đến 1000 kW');
         if (abEl && coAB && abKw.rong) abEl.setAttribute('aria-invalid', 'false');
-        return { load: load.v, hours: hours.v, abLoad: abLoad.v, coAB, abKw: abKw.v, abRong: abKw.rong, loi };
+        return { load: load.v, hours: hours.v, days: days.v, abLoad: abLoad.v, coAB, abKw: abKw.v, abRong: abKw.rong, loi };
       }
 
       function tomTat(may, opt, r, values) {
@@ -867,18 +879,20 @@
         if (opt.coAB && r.abKw > 0) ab = ` cộng máy đốt khói <span class="nw">${may.ab}</span> ${fmtInt(r.abKw)}&nbsp;kW`;
         return `<b><span class="nw">${may.ma}</span> ${may.ten}</b> (đầu đốt ${fmt(may.bep, may.bep % 1 ? 1 : 0)}&nbsp;kW)${ab}: cấp gas tối đa <b>${fmt(r.totalKg, 1)}&nbsp;kg/h</b> `
           + `(${fmt(r.totalM3, 1)}&nbsp;m³/h). Chạy ${fmt(opt.hours, opt.hours % 1 ? 1 : 0)}&nbsp;giờ/ngày ở mức lửa trung bình dùng khoảng `
-          + `<b>${fmtInt(r.dayKg)}&nbsp;kg/ngày</b> ≈&nbsp;${fmt(r.binh, 1)}&nbsp;bình ${binhKg}&nbsp;kg, tiền gas khoảng ${fmtInt(Math.round(r.tien / 1000) * 1000)}&nbsp;đồng/ngày.`;
+          + `<b>${fmtInt(r.dayKg)}&nbsp;kg/ngày</b> ≈&nbsp;${fmt(r.binh, 1)}&nbsp;bình ${binhKg}&nbsp;kg, tiền gas khoảng ${fmtInt(Math.round(r.tien / 1000) * 1000)}&nbsp;đồng/ngày. `
+          + `Một tháng ${fmtInt(r.days)}&nbsp;ngày dùng khoảng <b>${fmtInt(r.monthKg)}&nbsp;kg</b> ≈&nbsp;${fmt(r.monthBinh, 1)}&nbsp;bình ${binhKg}&nbsp;kg, tiền gas khoảng ${fmtInt(Math.round(r.monthTien / 1000) * 1000)}&nbsp;đồng/tháng.`;
       }
 
       function veBangMay(opt, values) {
         const tbody = document.querySelector('#qBang tbody');
         if (!tbody) return;
-        const nhan = ['Máy', 'Mẻ tối đa', 'Đầu đốt', 'Máy rang tối đa', 'Máy đốt khói', 'Tổng tối đa', 'Gas mỗi ngày'];
+        const nhan = ['Máy', 'Đầu đốt', 'Máy rang tối đa', 'Máy đốt khói', 'Tổng tối đa', 'Gas mỗi ngày', 'Gas mỗi tháng'];
         tbody.innerHTML = MAY.map((m) => {
           const r = tinhTheoMay(m, opt, values);
           const ab = !opt.coAB ? 'Không tính' : `<span class="nw">${m.ab}</span> · ${fmtInt(r.abKw)}&nbsp;kW`;
-          const o = [`<b class="nw">${m.ma}</b> ${m.ten}`, m.me, `${fmt(m.bep, m.bep % 1 ? 1 : 0)}&nbsp;kW`, `${fmt(r.rang.kgH, 1)}&nbsp;kg/h`, ab,
-            `${fmt(r.totalKg, 1)}&nbsp;kg/h`, `<span class="nw">${fmtInt(r.dayKg)}&nbsp;kg</span> · <span class="nw">${fmt(r.binh, 1)}&nbsp;bình</span>`];
+          const o = [`<b class="nw">${m.ma}</b> ${m.ten}`, `${fmt(m.bep, m.bep % 1 ? 1 : 0)}&nbsp;kW`, `${fmt(r.rang.kgH, 1)}&nbsp;kg/h`, ab,
+            `${fmt(r.totalKg, 1)}&nbsp;kg/h`, `<span class="nw">${fmtInt(r.dayKg)}&nbsp;kg</span> · <span class="nw">${fmt(r.binh, 1)}&nbsp;bình</span>`,
+            `<span class="nw">${fmtInt(r.monthKg)}&nbsp;kg</span> · <span class="nw">${fmt(r.monthBinh, 1)}&nbsp;bình</span>`];
           const chon = m.id === mayDangChon.id;
           return `<tr class="chon-dong${chon ? ' dang-chon' : ''}" data-may="${m.id}" tabindex="0" aria-selected="${chon}">`
             + o.map((x, i) => `<td class="n" data-nhan="${nhan[i]}">${x}</td>`).join('') + '</tr>';
@@ -899,6 +913,9 @@
         setQ('avgKg', fmt(r.avgKg, 1));
         setQ('dayKg', fmtInt(r.dayKg));
         setQ('dayBinh', fmt(r.binh, 1));
+        setQ('monthKg', fmtInt(r.monthKg));
+        setQ('monthBinh', fmt(r.monthBinh, 1));
+        setQ('monthDays', fmtInt(r.days));
         setQ('binhKg', fmtInt(values.cylinder));
         const tt = byId('qTomTat'); if (tt) tt.innerHTML = tomTat(may, opt, r, values);
         const loi = byId('qLoi'); if (loi) loi.textContent = opt.loi.length ? 'Kiểm tra lại: ' + opt.loi.join('; ') + '. Đang tính bằng số mặc định.' : '';
@@ -922,7 +939,7 @@
         box.innerHTML = MAY.map((m) => `<label class="chip"><input type="radio" name="qMay" id="q-${m.id}" value="${m.id}" />`
           + `<span>${m.ten}<small>${m.ma}&nbsp;· ${fmt(m.bep, m.bep % 1 ? 1 : 0)}&nbsp;kW</small></span></label>`).join('');
         box.addEventListener('change', (e) => { if (e.target.name === 'qMay') chonMay(e.target.value, true); });
-        ['qLoad', 'qHours', 'qABkW', 'qABLoad'].forEach((id) => { const el = byId(id); if (el) el.addEventListener('input', tinhNhanh); });
+        ['qLoad', 'qHours', 'qDays', 'qABkW', 'qABLoad'].forEach((id) => { const el = byId(id); if (el) el.addEventListener('input', tinhNhanh); });
         const ab = byId('qAB'); if (ab) ab.addEventListener('change', tinhNhanh);
         ['qABkW', 'qABLoad'].forEach((id) => { const el = byId(id); if (el) el.addEventListener('input', () => { if (ab && !ab.checked) { ab.checked = true; tinhNhanh(); } }); });
         const bang = document.querySelector('#qBang tbody');
@@ -963,13 +980,14 @@
         assertClose(r300.kgH, 29.7, 0.2, 'kg/h 300 kW');
         // Tính nhanh theo máy: so với số tính tay (f = 0,925; kg/h = kW ÷ 20 ÷ f × 1,83)
         // 60 kW → 5,935; 70 kW → 6,925; TB = 5,935 × 0,6 + 6,925 × 0,5 = 7,02 kg/h; 8 giờ = 56,2 kg
-        const opt = { load: 60, hours: 8, abLoad: 50, coAB: true, abKw: 70 };
+        const opt = { load: 60, hours: 8, days: 26, abLoad: 50, coAB: true, abKw: 70 };
         const m30 = MAY.find((m) => m.id === 'otl-30');
         const q30 = tinhTheoMay(m30, opt, base);
         assertClose(q30.rang.kgH, 5.935, 0.01, 'OTL-30 60 kW kg/h');
         assertClose(q30.totalKg, 12.86, 0.02, 'OTL-30 + AB-30 tổng kg/h');
         assertClose(q30.avgKg, 7.02, 0.02, 'OTL-30 trung bình kg/h');
         assertClose(q30.dayKg, 56.2, 0.2, 'OTL-30 mỗi ngày 8 giờ');
+        assertClose(q30.monthKg, 56.17 * 26, 6, 'OTL-30 mỗi tháng 26 ngày');
         const q60 = tinhTheoMay(MAY.find((m) => m.id === 'otl-60'), { ...opt, abKw: 0 }, base);
         assertClose(q60.totalKg, 19.78, 0.03, 'OTL-60 không tính máy đốt khói');
         const qTat = tinhTheoMay(m30, { ...opt, coAB: false }, base);
