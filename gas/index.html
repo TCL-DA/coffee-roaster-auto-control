@@ -338,7 +338,7 @@
           <div class="o"><label for="qLoad">Lửa máy rang</label><input id="qLoad" type="number" min="1" max="100" step="5" value="60" inputmode="decimal" aria-describedby="qLoadDv" /><span class="dvi" id="qLoadDv">% công suất, trung bình</span></div>
           <div class="o"><label for="qHours">Giờ chạy/ngày</label><input id="qHours" type="number" min="0.5" max="24" step="0.5" value="8" inputmode="decimal" aria-describedby="qHoursDv" /><span class="dvi" id="qHoursDv">giờ (1 ca = 8 giờ)</span></div>
           <div class="o"><span class="nhan-o" id="qABNhan">Máy đốt khói</span><label class="o-check" for="qAB"><input id="qAB" type="checkbox" checked aria-describedby="qABNhan" /> Có dùng</label></div>
-          <div class="o"><label for="qABkW">Công suất đốt khói</label><input id="qABkW" type="number" min="0" max="1000" step="1" inputmode="decimal" aria-describedby="qABkWDv" /><span class="dvi" id="qABkWDv">kW, tối đa</span></div>
+          <div class="o"><label for="qABkW">Công suất đốt khói</label><input id="qABkW" type="number" min="0" max="1000" step="1" value="25" placeholder="25" inputmode="decimal" aria-describedby="qABkWDv" /><span class="dvi" id="qABkWDv">kW, tối đa · mặc định 25</span></div>
           <div class="o"><label for="qABLoad">Lửa máy đốt khói</label><input id="qABLoad" type="number" min="1" max="100" step="5" value="50" inputmode="decimal" aria-describedby="qABLoadDv" /><span class="dvi" id="qABLoadDv">% công suất, trung bình</span></div>
         </div>
         <p class="o loi-nhap" id="qLoi" role="alert"></p>
@@ -362,7 +362,7 @@
           <tbody></tbody>
         </table>
       </div>
-      <div class="ghi"><span class="tag">Nguồn số</span>Công suất đầu đốt theo thông số máy công bố trên otlpro.com; máy 6&nbsp;kg bếp NP theo hướng dẫn sử dụng <span class="nw">OTL-06</span>; máy 15&nbsp;kg bếp NP: 36 thanh × 2,2&nbsp;kW theo catalogue nhà sản xuất bếp. Máy đốt khói: <span class="nw">AB-15</span> tối đa 40&nbsp;kW (máy tới 15&nbsp;kg), <span class="nw">AB-30</span> tối đa 70&nbsp;kW (máy 30&nbsp;kg), <span class="nw">AB-120</span> tối đa 80&nbsp;kW (bảng cấp khí gas máy 120&nbsp;kg); <span class="nw">AB-60</span> chưa có công suất danh định, nhập theo báo giá. Máy 120&nbsp;kg: trang tính đầu đốt 350&nbsp;kW theo số công bố, cao hơn mức 300&nbsp;kW ghi trong bảng cấp khí gas của máy ở <a href="#gia-thiet">mục 03</a>, nên kết quả nghiêng về phía dư. Mức lửa trung bình 60&nbsp;% máy rang và 50&nbsp;% máy đốt khói là giả thiết, sửa theo thực tế. Hiệu suất, nhiệt trị, áp suất, nhiệt độ gas, cỡ bình và giá gas lấy theo máy tính <a href="#may-tinh">mục 01</a>.</div>
+      <div class="ghi"><span class="tag">Nguồn số</span>Công suất đầu đốt theo thông số máy công bố trên otlpro.com; máy 6&nbsp;kg bếp NP theo hướng dẫn sử dụng <span class="nw">OTL-06</span>; máy 15&nbsp;kg bếp NP: 36 thanh × 2,2&nbsp;kW theo catalogue nhà sản xuất bếp. Máy đốt khói: mặc định <b>25&nbsp;kW</b> cho mọi cỡ máy, sửa ở ô "Công suất đốt khói" theo máy đốt khói thực tế đi kèm. Máy 120&nbsp;kg: trang tính đầu đốt 350&nbsp;kW theo số công bố, cao hơn mức 300&nbsp;kW ghi trong bảng cấp khí gas của máy ở <a href="#gia-thiet">mục 03</a>, nên kết quả nghiêng về phía dư. Mức lửa trung bình 60&nbsp;% máy rang và 50&nbsp;% máy đốt khói là giả thiết, sửa theo thực tế. Hiệu suất, nhiệt trị, áp suất, nhiệt độ gas, cỡ bình và giá gas lấy theo máy tính <a href="#may-tinh">mục 01</a>.</div>
     </div>
   </section>
 
@@ -401,7 +401,7 @@
         <div class="o-nhap">
           <div class="o"><label for="inputPower">Công suất Q<sub>N</sub></label><input id="inputPower" type="number" step="1" value="450" inputmode="decimal" /><span class="dvi">kW</span></div>
           <div class="o"><label for="inputEfficiency">Hiệu suất η</label><input id="inputEfficiency" type="number" step="0.01" value="0.8" inputmode="decimal" /><span class="dvi">0,8 = 80 %</span></div>
-          <div class="o"><label for="inputHeatingValue">Nhiệt trị gas H</label><input id="inputHeatingValue" type="number" step="0.01" value="25" inputmode="decimal" /><span class="dvi">kWh/Nm³</span></div>
+          <div class="o"><label for="inputHeatingValue">Nhiệt trị gas H</label><input id="inputHeatingValue" type="number" step="0.01" value="25" placeholder="25" inputmode="decimal" /><span class="dvi">kWh/Nm³</span></div>
           <div class="o"><label for="inputPbaro">Áp suất khí quyển P<sub>baro</sub></label><input id="inputPbaro" type="number" step="1" value="1010" inputmode="decimal" /><span class="dvi">mbar</span></div>
           <div class="o"><label for="inputPgas">Áp suất gas P<sub>gas</sub></label><input id="inputPgas" type="number" step="1" value="30" inputmode="decimal" /><span class="dvi">mbar tại đồng hồ / điểm đo</span></div>
           <div class="o"><label for="inputTgas">Nhiệt độ gas t<sub>gas</sub></label><input id="inputTgas" type="number" step="1" value="30" inputmode="decimal" /><span class="dvi">°C</span></div>
@@ -803,18 +803,19 @@
 
       /* ===== Tính nhanh theo máy ===== */
       const MAY = Object.freeze([
-        { id: 'otl-1-2', ten: '1 kg', ma: 'OTL-1.2', me: '1,2 kg', bep: 3, ab: 'AB-15', abKw: 40 },
-        { id: 'otl-03', ten: '3 kg', ma: 'OTL-03', me: '3 kg', bep: 10, ab: 'AB-15', abKw: 40 },
-        { id: 'otl-06-premix', ten: '6 kg premix', ma: 'OTL-06', me: '6 kg', bep: 15, ab: 'AB-15', abKw: 40 },
-        { id: 'otl-06-np', ten: '6 kg NP', ma: 'OTL-06', me: '6 kg', bep: 20, ab: 'AB-15', abKw: 40 },
-        { id: 'otl-12', ten: '12 kg', ma: 'OTL-12', me: '12 kg', bep: 40, ab: 'AB-15', abKw: 40 },
-        { id: 'otl-15-premix', ten: '15 kg premix', ma: 'OTL-15', me: '15 kg', bep: 40, ab: 'AB-15', abKw: 40 },
-        { id: 'otl-15-np', ten: '15 kg NP', ma: 'OTL-15', me: '15 kg', bep: 79.2, ab: 'AB-15', abKw: 40 },
-        { id: 'otl-30', ten: '30 kg', ma: 'OTL-30', me: '30 kg', bep: 60, ab: 'AB-30', abKw: 70 },
-        { id: 'otl-60', ten: '60 kg', ma: 'OTL-60', me: '60 kg', bep: 200, ab: 'AB-60', abKw: null },
-        { id: 'otl-120', ten: '120 kg', ma: 'OTL-120', me: '120 kg', bep: 350, ab: 'AB-120', abKw: 80 }
+        { id: 'otl-1-2', ten: '1 kg', ma: 'OTL-1.2', me: '1,2 kg', bep: 3, ab: 'AB-15' },
+        { id: 'otl-03', ten: '3 kg', ma: 'OTL-03', me: '3 kg', bep: 10, ab: 'AB-15' },
+        { id: 'otl-06-premix', ten: '6 kg premix', ma: 'OTL-06', me: '6 kg', bep: 15, ab: 'AB-15' },
+        { id: 'otl-06-np', ten: '6 kg NP', ma: 'OTL-06', me: '6 kg', bep: 20, ab: 'AB-15' },
+        { id: 'otl-12', ten: '12 kg', ma: 'OTL-12', me: '12 kg', bep: 40, ab: 'AB-15' },
+        { id: 'otl-15-premix', ten: '15 kg premix', ma: 'OTL-15', me: '15 kg', bep: 40, ab: 'AB-15' },
+        { id: 'otl-15-np', ten: '15 kg NP', ma: 'OTL-15', me: '15 kg', bep: 79.2, ab: 'AB-15' },
+        { id: 'otl-30', ten: '30 kg', ma: 'OTL-30', me: '30 kg', bep: 60, ab: 'AB-30' },
+        { id: 'otl-60', ten: '60 kg', ma: 'OTL-60', me: '60 kg', bep: 200, ab: 'AB-60' },
+        { id: 'otl-120', ten: '120 kg', ma: 'OTL-120', me: '120 kg', bep: 350, ab: 'AB-120' }
       ]);
       const MAY_MAC_DINH = 'otl-30';
+      const AB_KW_MAC_DINH = 25;
       const GIOI_HAN = Object.freeze({ load: [1, 100], hours: [0.5, 24], abKw: [0, 1000], abLoad: [1, 100] });
       let mayDangChon = MAY.find((m) => m.id === MAY_MAC_DINH);
 
@@ -850,10 +851,7 @@
         const abLoad = docSoTrongKhoang('qABLoad', GIOI_HAN.abLoad, 50);
         const coAB = !!(byId('qAB') && byId('qAB').checked);
         const abEl = byId('qABkW');
-        if (abEl) abEl.disabled = !coAB;
-        const abLoadEl = byId('qABLoad');
-        if (abLoadEl) abLoadEl.disabled = !coAB;
-        const abKw = docSoTrongKhoang('qABkW', GIOI_HAN.abKw, 0);
+        const abKw = docSoTrongKhoang('qABkW', GIOI_HAN.abKw, AB_KW_MAC_DINH);
         const loi = [];
         if (!load.hopLe) loi.push('mức lửa máy rang phải từ 1 đến 100 %');
         if (!hours.hopLe) loi.push('giờ chạy phải từ 0,5 đến 24 giờ');
@@ -867,7 +865,6 @@
         const binhKg = fmtInt(values.cylinder);
         let ab = '';
         if (opt.coAB && r.abKw > 0) ab = ` cộng máy đốt khói <span class="nw">${may.ab}</span> ${fmtInt(r.abKw)}&nbsp;kW`;
-        else if (opt.coAB && opt.abRong) ab = `; máy đốt khói <span class="nw">${may.ab}</span> chưa có công suất danh định, nhập kW để cộng vào`;
         return `<b><span class="nw">${may.ma}</span> ${may.ten}</b> (đầu đốt ${fmt(may.bep, may.bep % 1 ? 1 : 0)}&nbsp;kW)${ab}: cấp gas tối đa <b>${fmt(r.totalKg, 1)}&nbsp;kg/h</b> `
           + `(${fmt(r.totalM3, 1)}&nbsp;m³/h). Chạy ${fmt(opt.hours, opt.hours % 1 ? 1 : 0)}&nbsp;giờ/ngày ở mức lửa trung bình dùng khoảng `
           + `<b>${fmtInt(r.dayKg)}&nbsp;kg/ngày</b> ≈&nbsp;${fmt(r.binh, 1)}&nbsp;bình ${binhKg}&nbsp;kg, tiền gas khoảng ${fmtInt(Math.round(r.tien / 1000) * 1000)}&nbsp;đồng/ngày.`;
@@ -878,8 +875,8 @@
         if (!tbody) return;
         const nhan = ['Máy', 'Mẻ tối đa', 'Đầu đốt', 'Máy rang tối đa', 'Máy đốt khói', 'Tổng tối đa', 'Gas mỗi ngày'];
         tbody.innerHTML = MAY.map((m) => {
-          const r = tinhTheoMay(m, { ...opt, abKw: m.abKw || 0 }, values);
-          const ab = !opt.coAB ? 'Không tính' : (m.abKw ? `<span class="nw">${m.ab}</span> · ${fmtInt(m.abKw)}&nbsp;kW` : `<span class="nw">${m.ab}</span> · nhập kW`);
+          const r = tinhTheoMay(m, opt, values);
+          const ab = !opt.coAB ? 'Không tính' : `<span class="nw">${m.ab}</span> · ${fmtInt(r.abKw)}&nbsp;kW`;
           const o = [`<b class="nw">${m.ma}</b> ${m.ten}`, m.me, `${fmt(m.bep, m.bep % 1 ? 1 : 0)}&nbsp;kW`, `${fmt(r.rang.kgH, 1)}&nbsp;kg/h`, ab,
             `${fmt(r.totalKg, 1)}&nbsp;kg/h`, `<span class="nw">${fmtInt(r.dayKg)}&nbsp;kg</span> · <span class="nw">${fmt(r.binh, 1)}&nbsp;bình</span>`];
           const chon = m.id === mayDangChon.id;
@@ -895,7 +892,7 @@
         const r = tinhTheoMay(may, opt, values);
         setQ('roastKw', fmt(may.bep, may.bep % 1 ? 1 : 0));
         setQ('roastKg', fmt(r.rang.kgH, 1));
-        setQ('abKw', !opt.coAB ? 'Tắt' : (r.abKw > 0 ? fmtInt(r.abKw) : 'Nhập'));
+        setQ('abKw', !opt.coAB ? 'Tắt' : fmtInt(r.abKw));
         setQ('abDv', !opt.coAB || r.abKw <= 0 ? '' : ' kW');
         setQ('totalKg', fmt(r.totalKg, 1));
         setQ('totalM3', fmt(r.totalM3, 1));
@@ -913,8 +910,6 @@
         const m = MAY.find((x) => x.id === id) || MAY.find((x) => x.id === MAY_MAC_DINH);
         mayDangChon = m;
         const radio = byId('q-' + m.id); if (radio) radio.checked = true;
-        const abEl = byId('qABkW');
-        if (abEl) { abEl.value = m.abKw ?? ''; abEl.placeholder = m.abKw ? '' : 'nhập theo báo giá'; }
         if (capNhatUrl && window.history && history.replaceState) {
           const u = new URL(location.href); u.searchParams.set('may', m.id); history.replaceState(null, '', u);
         }
@@ -929,6 +924,7 @@
         box.addEventListener('change', (e) => { if (e.target.name === 'qMay') chonMay(e.target.value, true); });
         ['qLoad', 'qHours', 'qABkW', 'qABLoad'].forEach((id) => { const el = byId(id); if (el) el.addEventListener('input', tinhNhanh); });
         const ab = byId('qAB'); if (ab) ab.addEventListener('change', tinhNhanh);
+        ['qABkW', 'qABLoad'].forEach((id) => { const el = byId(id); if (el) el.addEventListener('input', () => { if (ab && !ab.checked) { ab.checked = true; tinhNhanh(); } }); });
         const bang = document.querySelector('#qBang tbody');
         if (bang) {
           const chonDong = (tr) => { if (tr) { chonMay(tr.dataset.may, true); const r = byId('q-' + tr.dataset.may); if (r) r.focus({ preventScroll: true }); } };
@@ -975,7 +971,7 @@
         assertClose(q30.avgKg, 7.02, 0.02, 'OTL-30 trung bình kg/h');
         assertClose(q30.dayKg, 56.2, 0.2, 'OTL-30 mỗi ngày 8 giờ');
         const q60 = tinhTheoMay(MAY.find((m) => m.id === 'otl-60'), { ...opt, abKw: 0 }, base);
-        assertClose(q60.totalKg, 19.78, 0.03, 'OTL-60 không có số AB-60');
+        assertClose(q60.totalKg, 19.78, 0.03, 'OTL-60 không tính máy đốt khói');
         const qTat = tinhTheoMay(m30, { ...opt, coAB: false }, base);
         assertClose(qTat.totalKg, 5.935, 0.01, 'tắt máy đốt khói');
         if (MAY.length !== 10) throw new Error('phải đủ 10 cấu hình máy');
