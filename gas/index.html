@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
+  <meta name="author" content="Công ty TNHH Công nghiệp O Tesla" />
   <title>Tính lưu lượng gas cho burner máy rang – O Tesla</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,6 +37,7 @@
     /* Thanh thông báo */
     .tb { background: var(--vang); font-size: 14px; text-align: center; padding: 8px 16px; }
     .tb b { font-weight: 600; }
+    .tb a { color: inherit; }
 
     /* Thanh điều hướng */
     .nav { border-bottom: 1px solid var(--den); background: var(--giay); }
@@ -164,8 +166,25 @@
     .ok { font-family: var(--m); font-weight: 600; }
     .ok.dat::before { content: '■ '; color: var(--den); }
     .ok.loi { background: var(--vang); padding: 2px 6px; }
-    footer { padding: 40px 0 56px; color: var(--thep); font-size: 14px; }
-    footer .logo { color: var(--den); display: inline-block; margin-bottom: 8px; }
+    footer { padding: 40px 0 56px; color: var(--thep); font-size: 14px; border-top: 1px solid var(--den); }
+    footer .ct-ty { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start; margin-bottom: 20px; }
+    footer .ct-ty img { width: 180px; height: auto; display: block; }
+    footer .ct-ty b { display: block; color: var(--den); font-size: 16px; letter-spacing: -0.01em; margin-bottom: 6px; }
+    footer .ct-ty p { margin: 2px 0; }
+    footer a { color: var(--den); }
+    /* Logo trên thanh menu */
+    .logo img { height: 30px; width: auto; display: block; }
+    .logo { display: flex; align-items: center; gap: 10px; color: var(--den); }
+    /* Ảnh máy rang ở hero */
+    .ve.anh-may { padding: 12px; background: #fff; }
+    .ve.anh-may img { display: block; width: 100%; height: auto; border-radius: 8px; }
+    .ve.anh-may figcaption { font: 500 12px/1.4 var(--m); text-transform: uppercase; letter-spacing: 0.02em; color: var(--thep);
+      border-top: 1px solid var(--den); margin-top: 10px; padding-top: 10px; }
+    .ve.so-do { margin-top: 24px; }
+    /* Watermark công ty — phủ cả trang, không chặn thao tác */
+    body::after { content: ''; position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0.06;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260'%3E%3Ctext x='210' y='140' text-anchor='middle' transform='rotate(-24 210 130)' font-family='Geist Mono,Consolas,monospace' font-size='22' font-weight='700' fill='%23000'%3EO TESLA %C2%B7 OTL ROASTER%3C/text%3E%3C/svg%3E");
+      background-repeat: repeat; }
 
     @media (max-width: 1000px) {
       .hero .w, .c75 { grid-template-columns: 1fr; }
@@ -205,6 +224,7 @@
         text-transform: uppercase; letter-spacing: 0.02em; color: var(--thep); margin-bottom: 2px; }
       table.the-dt td.n { white-space: normal; }
     }
+    @media (max-width: 760px) { .tb-phu { display: none; } footer .ct-ty { grid-template-columns: 1fr; gap: 14px; } .logo img { height: 24px; } }
     @media (max-width: 420px) {
       .hero h1 { font-size: 34px; }
       .o-nhap { gap: 12px; }
@@ -213,6 +233,7 @@
     }
     @media (max-width: 340px) { .o-nhap { grid-template-columns: 1fr; } }
     @media print {
+      body::after { position: fixed; opacity: 0.08; }
       .tb, .nav, .cta, .hanh-dong { display: none; }
       .the, .so-lieu, .ve, .dao { box-shadow: none; }
       section.khoi { break-inside: avoid; }
@@ -220,11 +241,11 @@
   </style>
 </head>
 <body>
-  <div class="tb"><b>Tài liệu nội bộ O Tesla</b> · công thức tính lưu lượng gas đầu đốt theo điều kiện chuẩn</div>
+  <div class="tb"><b>CÔNG TY TNHH CÔNG NGHIỆP O&nbsp;TESLA</b> <span class="nw">· Hotline <a href="tel:0936198938">0936&nbsp;198&nbsp;938</a></span><span class="tb-phu"> · công cụ tính lưu lượng gas cho đầu đốt máy rang</span></div>
 
   <header class="nav">
     <div class="w">
-      <a class="logo" href="#">O&nbsp;TESLA <span>/ lưu lượng gas</span></a>
+      <a class="logo" href="#"><img src="anh/logo-otl.png" alt="OTL Roaster – Công ty TNHH Công nghiệp O Tesla" width="640" height="162" /> <span>/ lưu lượng gas</span></a>
       <nav aria-label="Mục lục">
         <a href="#may-tinh">Máy tính</a>
         <a href="#cong-thuc">Công thức</a>
@@ -246,34 +267,10 @@
           <a class="btn btn-vien" href="#cong-thuc">Xem công thức</a>
         </div>
       </div>
-      <div class="ve" aria-hidden="true">
-        <svg viewBox="0 0 520 300" fill="none" stroke="#000" stroke-width="1.5" font-family="Geist Mono, monospace" font-size="12">
-          <!-- binh gas -->
-          <rect x="30" y="92" width="70" height="150" rx="30" />
-          <rect x="52" y="72" width="26" height="20" />
-          <line x1="30" y1="132" x2="100" y2="132" /><line x1="30" y1="202" x2="100" y2="202" />
-          <text x="65" y="272" text-anchor="middle" stroke="none" fill="#000">LPG 45 kg</text>
-          <!-- ong -->
-          <path d="M65 72 V52 H180" />
-          <!-- van giam ap -->
-          <circle cx="200" cy="52" r="20" /><path d="M188 40 L212 64 M212 40 L188 64" />
-          <text x="200" y="98" text-anchor="middle" stroke="none" fill="#000">van giảm áp</text>
-          <path d="M220 52 H290" />
-          <!-- dong ho -->
-          <circle cx="310" cy="52" r="20" /><path d="M310 52 L322 40" /><circle cx="310" cy="52" r="2" fill="#000" />
-          <text x="310" y="98" text-anchor="middle" stroke="none" fill="#000">P gas · t gas</text>
-          <path d="M330 52 H420 V150" />
-          <!-- burner -->
-          <rect x="380" y="150" width="80" height="44" />
-          <path d="M460 172 H500" />
-          <path d="M484 172 c-6 -14 4 -18 0 -32 c12 10 14 22 6 32" stroke="#ff5b29" />
-          <text x="420" y="224" text-anchor="middle" stroke="none" fill="#000">burner Q kW</text>
-          <!-- chu thich -->
-          <text x="150" y="160" stroke="none" fill="#ff5b29" font-size="15" font-weight="700">V = Q ÷ (η × H) ÷ f</text>
-          <text x="150" y="184" stroke="none" fill="#6c6c6c">m³/h tại đồng hồ</text>
-          <line x1="20" y1="286" x2="500" y2="286" stroke="#b3b3b3" stroke-dasharray="3 4" />
-        </svg>
-      </div>
+      <figure class="ve anh-may" style="margin:0">
+        <img src="anh/may-rang-otl30.jpg" alt="Máy rang cà phê OTL-30 của O Tesla, có cyclone" width="766" height="900" />
+        <figcaption>Máy rang OTL-30 · 30&nbsp;kg/mẻ · bếp premix 50&nbsp;kW · O&nbsp;Tesla sản xuất</figcaption>
+      </figure>
     </div>
   </section>
 
@@ -397,6 +394,34 @@
     <div class="w">
       <p class="eyebrow"><span class="so">04</span> / Công thức</p>
       <h2>Ký hiệu và <em>công thức chính</em></h2>
+      <div class="ve so-do" aria-label="Sơ đồ đường gas từ bình tới burner" role="img">
+        <svg viewBox="0 0 520 300" fill="none" stroke="#000" stroke-width="1.5" font-family="Geist Mono, monospace" font-size="12">
+          <!-- binh gas -->
+          <rect x="30" y="92" width="70" height="150" rx="30" />
+          <rect x="52" y="72" width="26" height="20" />
+          <line x1="30" y1="132" x2="100" y2="132" /><line x1="30" y1="202" x2="100" y2="202" />
+          <text x="65" y="272" text-anchor="middle" stroke="none" fill="#000">LPG 45 kg</text>
+          <!-- ong -->
+          <path d="M65 72 V52 H180" />
+          <!-- van giam ap -->
+          <circle cx="200" cy="52" r="20" /><path d="M188 40 L212 64 M212 40 L188 64" />
+          <text x="200" y="98" text-anchor="middle" stroke="none" fill="#000">van giảm áp</text>
+          <path d="M220 52 H290" />
+          <!-- dong ho -->
+          <circle cx="310" cy="52" r="20" /><path d="M310 52 L322 40" /><circle cx="310" cy="52" r="2" fill="#000" />
+          <text x="310" y="98" text-anchor="middle" stroke="none" fill="#000">P gas · t gas</text>
+          <path d="M330 52 H420 V150" />
+          <!-- burner -->
+          <rect x="380" y="150" width="80" height="44" />
+          <path d="M460 172 H500" />
+          <path d="M484 172 c-6 -14 4 -18 0 -32 c12 10 14 22 6 32" stroke="#ff5b29" />
+          <text x="420" y="224" text-anchor="middle" stroke="none" fill="#000">burner Q kW</text>
+          <!-- chu thich -->
+          <text x="150" y="160" stroke="none" fill="#ff5b29" font-size="15" font-weight="700">V = Q ÷ (η × H) ÷ f</text>
+          <text x="150" y="184" stroke="none" fill="#6c6c6c">m³/h tại đồng hồ</text>
+          <line x1="20" y1="286" x2="500" y2="286" stroke="#b3b3b3" stroke-dasharray="3 4" />
+        </svg>
+      </div>
       <div class="luoi-the c75" style="margin-top:24px">
         <div class="the bang">
           <table>
@@ -565,8 +590,16 @@
 
   <footer>
     <div class="w">
-      <span class="logo">O&nbsp;TESLA <span>/ lưu lượng gas</span></span>
-      <p>Nguồn cách tính: phương pháp quy đổi lưu lượng chuẩn trong tài liệu đầu đốt gas công nghiệp; bài tính thực tế tại xưởng; bảng cấp khí gas máy rang 120 kg. Tài liệu dùng cho báo cáo nội bộ và tính nhanh. Khi triển khai thực tế phải đối chiếu tài liệu nhà sản xuất burner, tài liệu máy rang, tiêu chuẩn gas hiện hành và điều kiện tại xưởng.</p>
+      <div class="ct-ty">
+        <img src="anh/logo-otl.png" alt="OTL Roaster" width="640" height="162" />
+        <div>
+          <b>CÔNG TY TNHH CÔNG NGHIỆP O&nbsp;TESLA</b>
+          <p>VP: 44 Đường N5, KP. Tân Phước, P. Tân Đông Hiệp, <span class="nw">TP. Hồ Chí Minh</span></p>
+          <p>Nhà máy: 398/33 ĐT743B, KP. Đông Thành, P. Tân Đông Hiệp, <span class="nw">TP. Hồ Chí Minh</span></p>
+          <p><span class="nw">ĐT: <a href="tel:0936198938">0936&nbsp;198&nbsp;938</a></span> <span class="nw">· Email: <a href="mailto:otlpro.com@gmail.com">otlpro.com@gmail.com</a></span> <span class="nw">· MST: 0314844413</span></p>
+        </div>
+      </div>
+      <p>Nguồn cách tính: phương pháp quy đổi lưu lượng chuẩn trong tài liệu đầu đốt gas công nghiệp; bài tính thực tế tại xưởng; bảng cấp khí gas máy rang 120 kg. Công cụ dùng để tính nhanh. Khi triển khai thực tế phải đối chiếu tài liệu nhà sản xuất burner, tài liệu máy rang, tiêu chuẩn gas hiện hành và điều kiện tại xưởng.</p>
     </div>
   </footer>
 
