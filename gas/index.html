@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="no-referrer">
+<script>if (window.top !== window.self) { try { window.top.location.replace(window.self.location.href); } catch (e) { document.documentElement.innerHTML = ''; } }</script>
+<meta name="theme-color" content="#fafafa">
+<title>Tính lưu lượng gas · O Tesla</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23fafafa%27 stroke=%27%23000%27 stroke-width=%272%27/%3E%3Cpath d=%27M16 7c-5 6-7 9-7 13a7 7 0 0 0 14 0c0-4-2-7-7-13z%27 fill=%27%23ff5b29%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* Vỏ khoá — style Timescale (giấy kẻ lưới, viền đen, bóng cứng 5 px) */
+  :root { --nen: #fafafa; --den: #000; --thep: #6c6c6c; --cam: #ff5b29; --vang: #f5ff80;
+          --f: Geist, Inter, system-ui, "Segoe UI", sans-serif; --m: "Geist Mono", "JetBrains Mono", ui-monospace, monospace; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--nen); color: var(--den); font: 400 16px/1.5 var(--f); }
+  body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; overflow-x: hidden;
+         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='1' cy='1' r='1' fill='%23000' fill-opacity='.09'/%3E%3C/svg%3E"); }
+  main { width: 100%; max-width: 420px; }
+  .the { background: var(--nen); border: 1px solid var(--den); border-radius: 12px; padding: 32px 28px 24px; box-shadow: 5px 5px 0 0 #000; }
+  .logo { font: 700 16px/1 var(--m); letter-spacing: -.02em; margin: 0 0 28px; }
+  .logo span { color: var(--thep); font-weight: 400; }
+  .nhan { font: 500 13px/1.4 var(--m); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 10px; }
+  .nhan b { color: var(--cam); font-weight: 500; }
+  h1 { font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -.03em; margin: 0 0 8px; }
+  .phu { color: var(--thep); font-size: 15px; margin: 0 0 24px; }
+  form { margin: 0; }
+  .pin { display: block; margin-bottom: 12px; }
+  #mk { display: block; width: 100%; height: 52px; padding: 0 14px; font: 500 18px var(--m); color: var(--den); letter-spacing: .06em;
+        background: var(--nen); border: 1px solid var(--den); border-radius: 4px; outline: none; }
+  #mk:focus { outline: 2px solid var(--den); outline-offset: 0; }
+  .pin.sai #mk { background: var(--vang); }
+  .bao { min-height: 22px; font-size: 14px; color: var(--thep); margin: 0 0 16px; display: flex; align-items: center; gap: 8px; }
+  .bao.loi { color: var(--den); background: var(--vang); padding: 4px 8px; border-radius: 4px; }
+  .bao .xoay { width: 14px; height: 14px; border: 2px solid #b3b3b3; border-top-color: var(--den); border-radius: 50%; animation: xoay .8s linear infinite; }
+  button { width: 100%; font: 600 16px var(--f); padding: 12px 22px; border: 1.5px solid var(--den); border-radius: 9999px;
+           background: var(--den); color: var(--nen); cursor: pointer; min-height: 48px; }
+  button:hover { background: #242424; }
+  button:disabled { opacity: .55; cursor: wait; }
+  button:focus-visible { outline: 2px solid var(--den); outline-offset: 3px; }
+  .chan { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 22px; padding-top: 16px;
+          border-top: 1px solid var(--den); font: 400 12px/1.4 var(--m); text-transform: uppercase; color: var(--thep); }
+  .chan b { color: var(--den); font-weight: 700; }
+  @keyframes xoay { to { transform: rotate(360deg); } }
+  @keyframes rung { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .pin.sai { animation: rung .35s ease-in-out; }
+  @media (prefers-reduced-motion: reduce) { .pin.sai, .bao .xoay { animation: none; } }
+  @media (max-width: 400px) { .the { padding: 26px 20px 20px; } h1 { font-size: 26px; } }
+</style>
+</head>
+<body>
+
+
+<main>
+  <div class="the">
+    <p class="logo">O&nbsp;TESLA <span>/ lưu lượng gas</span></p>
+    <p class="nhan"><b>Nội bộ</b> / Tính lưu lượng gas burner</p>
+    <h1>Nhập mật khẩu để xem</h1>
+    <p class="phu">Trang riêng. Gõ mật khẩu rồi bấm Mở trang (hoặc Enter).</p>
+    <form id="form" autocomplete="off" onsubmit="return false">
+      <label class="pin" id="pin" for="mk">
+        <input id="mk" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" placeholder="Mật khẩu" aria-label="Mật khẩu">
+      </label>
+      <div class="bao" id="bao" role="status" aria-live="polite"></div>
+      <button id="nut" type="submit">Mở trang</button>
+    </form>
+    <div class="chan"><span><b>O Tesla</b> · OTL Roaster</span><span>Mã hoá AES-256</span></div>
+  </div>
+</main>
+<script>
+(async function () {
+  const SO_KY_TU = 4; // độ dài tối thiểu; không tự mở khi gõ (mật khẩu dài, có ký tự)
+  const $ = (s) => document.querySelector(s);
+  const pin = $('#pin'), mkO = $('#mk'), cacO = [...document.querySelectorAll('.o')];
+  const bao = (s, kieu = '') => { const b = $('#bao'); b.className = 'bao ' + kieu; b.innerHTML = kieu === 'dang' ? '<span class="xoay"></span>' + s : ''; if (kieu !== 'dang') b.textContent = s; };
+  const veO = () => {
+    const n = mkO.value.length;
+    cacO.forEach((o, i) => { o.classList.toggle('co', i < n); o.classList.toggle('dang', document.activeElement === mkO && i === Math.min(n, SO_KY_TU - 1)); });
+  };
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const diTrang = () => location.replace('trang.html' + location.hash);
+  // Chặn trình duyệt điều khiển tự động (Playwright / Puppeteer / Selenium / tác tử AI lướt web) — trừ khi chạy thử ở máy
+  const tuDong = navigator.webdriver === true || /HeadlessChrome|PhantomJS|Puppeteer|Playwright|Selenium/i.test(navigator.userAgent);
+  if (tuDong && !['127.0.0.1', 'localhost'].includes(location.hostname)) {
+    $('#nut').disabled = true; mkO.disabled = true;
+    bao('Trình duyệt tự động không được mở trang này.', 'loi'); return;
+  }
+  // Gõ sai nhiều lần: từ lần sai thứ 5 chờ 10 s, KHÔNG tăng (Thành chốt 10/12/2026: chờ tối đa 10 s)
+  const SAI_KEY = 'gas-sai-10s', SAI_TU = 5;
+  const docSai = () => { try { return JSON.parse(localStorage.getItem(SAI_KEY)) || { n: 0, den: 0 }; } catch { return { n: 0, den: 0 }; } };
+  const ghiSai = (v) => { try { localStorage.setItem(SAI_KEY, JSON.stringify(v)); } catch { /* chế độ ẩn danh */ } };
+  const conCho = () => Math.max(0, docSai().den - Date.now());
+  const baoCho = () => {
+    const ms = conCho();
+    if (!ms) return false;
+    bao(`Sai quá nhiều lần — thử lại sau ${Math.ceil(ms / 1000)} giây.`, 'loi');
+    setTimeout(() => { if (conCho()) baoCho(); else bao(''); }, 1000);
+    return true;
+  };
+  if (!('serviceWorker' in navigator)) { bao('Trình duyệt này không mở được trang (thiếu Service Worker). Dùng Chrome, Edge hoặc Safari bản mới.', 'loi'); return; }
+  const sanSang = navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => navigator.serviceWorker.ready);
+  // 07/12: KHÔNG giữ sẵn r.active lúc mở trang — sw.js mới đổi thì bản cũ nghỉ, gửi vào bản cũ là chờ mãi.
+  // Mỗi lần gửi lấy bản đang chạy; 2,5 s chưa nghe trả lời thì gửi lại (tối đa 4 lần) rồi báo lỗi.
+  const hoi = async (m, cho) => {
+    const reg = await sanSang;
+    return new Promise((res, rej) => {
+      let lan = 0, hen = 0;
+      const nghe = (e) => {
+        if (!(e.data && e.data.loai === cho)) return;
+        clearTimeout(hen); navigator.serviceWorker.removeEventListener('message', nghe); res(e.data);
+      };
+      navigator.serviceWorker.addEventListener('message', nghe);
+      const gui = () => {
+        if (++lan > 4) { navigator.serviceWorker.removeEventListener('message', nghe); rej(new Error('trình duyệt không phản hồi, tải lại trang (F5) rồi gõ lại')); return; }
+        const sw = reg.active || navigator.serviceWorker.controller;
+        if (sw) sw.postMessage(m);
+        hen = setTimeout(gui, 2500);
+      };
+      gui();
+    });
+  };
+  hoi({ loai: 'hoi' }, 'tra-loi').then((d) => { if (d.coKhoa) diTrang(); }).catch(() => { /* chưa có khoá thì cứ ở trang nhập mã */ });
+
+  // Argon2id ~1 s, 64 MB — chạy trong Worker để trang không khựng
+  function danKhoa(mk, g) {
+    const ma = `self.onmessage=async(e)=>{const d=e.data;try{importScripts(d.lib);const raw=await self.hashwasm.argon2id({password:d.mk,
+      salt:new Uint8Array(d.salt),parallelism:d.p,iterations:d.t,memorySize:d.m,hashLength:32,outputType:'binary'});
+      self.postMessage({ok:true,raw},[raw.buffer]);}catch(err){self.postMessage({ok:false,loi:String(err)});}};`;
+    const url = URL.createObjectURL(new Blob([ma], { type: 'text/javascript' }));
+    const w = new Worker(url);
+    return new Promise((res, rej) => {
+      w.onmessage = (e) => { w.terminate(); URL.revokeObjectURL(url); e.data.ok ? res(e.data.raw) : rej(new Error(e.data.loi)); };
+      w.postMessage({ lib: new URL('lib/argon2.umd.min.js', location.href).href, mk, salt: [...unb64(g.salt)], m: g.m, t: g.t, p: g.p });
+    });
+  }
+
+  let dangThu = false;
+  mkO.addEventListener('input', () => {
+    pin.classList.remove('sai');
+    if (mkO.value.length === 0) bao('');
+    veO();
+  });
+  mkO.addEventListener('focus', veO);
+  mkO.addEventListener('blur', veO);
+  $('#form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (dangThu) return;
+    const mk = mkO.value;
+    if (mk.length < SO_KY_TU) { bao('Nhập mật khẩu.', 'loi'); mkO.focus(); return; }
+    if (baoCho()) { mkO.value = ''; veO(); return; }
+    dangThu = true;
+    $('#nut').disabled = true; bao('Đang mở…', 'dang');
+    try {
+      const g = await (await fetch('khoa.json', { cache: 'no-cache' })).json();
+      const raw = new Uint8Array(await danKhoa(mk, g));
+      const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      const kiem = unb64(g.kiem);
+      try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: kiem.slice(0, 12) }, k, kiem.slice(12)); }
+      catch {
+        const s = docSai(); s.n += 1;
+        if (s.n >= SAI_TU) s.den = Date.now() + 10e3;
+        ghiSai(s);
+        if (!baoCho()) bao('Sai mật khẩu, gõ lại nhé.', 'loi');
+        pin.classList.remove('sai'); void pin.offsetWidth; pin.classList.add('sai');
+        setTimeout(() => { mkO.value = ''; veO(); mkO.focus(); }, 450);
+        return;
+      }
+      ghiSai({ n: 0, den: 0 });
+      pin.classList.add('dung');
+      bao('Đúng mật khẩu — đang mở trang…', 'dang');
+      const sv = await hoi({ loai: 'khoa', raw }, 'san-sang');
+      if (sv.loi) throw new Error('trình duyệt không cất được khoá (' + sv.loi + '). Tải lại trang (F5) rồi gõ lại');
+      diTrang();
+      // Canh: 10 s chưa sang được trang thì nói rõ, không để vòng quay chạy mãi
+      setTimeout(() => bao('Mở trang lâu bất thường — tải lại trang (F5). Vẫn kẹt thì đóng tab, mở lại link.', 'loi'), 10000);
+    } catch (err) {
+      bao('Không mở được: ' + err.message, 'loi');
+    } finally {
+      $('#nut').disabled = false;
+      dangThu = false;
+    }
+  });
+  mkO.focus();
+  veO();
+  baoCho();
+})();
+</script>
+</body>
+</html>
